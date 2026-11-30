@@ -17,6 +17,14 @@ on:
       - "sponsors*.html"
       - "gallery.html"
       - "assets/liquid-applied-roof-cutaway.svg"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/audit-public-launch.mjs"
+      - ".github/workflows/public-launch-audit.yml"
+      - "roofing-connect.html"
+      - "roofing-connect-online.js"
+      - "auth.js"
   workflow_dispatch:
 permissions:
   contents: read
