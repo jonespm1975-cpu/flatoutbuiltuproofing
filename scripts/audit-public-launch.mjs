@@ -204,6 +204,72 @@ try{
    await leadContext.close();
  }
  await ctx.close();
+
+ // Authenticated Roofing Connect submission path: mocked Supabase only.
+ // The real page module and form validation run, but no production database or email is touched.
+ const onlineContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await onlineContext.route("**/auth.js",route=>route.fulfill({
+   status:200,contentType:"text/javascript",
+   body:`const fakeUser={id:"test-user-no-production-write",email:"qa@example.invalid",is_anonymous:false};
+const enquiryRows=[];
+const emptyBuilder={select(){return this},order(){return this},limit(){return Promise.resolve({data:[],error:null})}};
+export const supabase={
+ auth:{getUser:async()=>({data:{user:fakeUser},error:null})},
+ rpc:async()=>({data:[],error:null}),
+ from(table){
+   if(table==="roofing_project_enquiries")return{
+     insert:async payload=>{globalThis.__capturedEnquiries??=[];globalThis.__capturedEnquiries.push(payload);return{error:null}},
+     select:()=>emptyBuilder,
+     update:()=>({eq:async()=>({error:null})})
+   };
+   return{select:()=>emptyBuilder,insert:async()=>({error:null}),update:()=>({eq:async()=>({error:null})})};
+ }
+};`
+ }));
+ const online=await onlineContext.newPage();
+ const onlineErrors=[];
+ online.on("pageerror",err=>onlineErrors.push(err.message));
+ await online.goto("http://127.0.0.1:"+port+"/roofing-connect.html");
+ await online.locator("#rcOnlineOptions").waitFor({state:"visible"});
+ await online.locator("#rc-area").fill("PO9");
+ await online.locator("#rcOnlineConsent").check();
+
+ // TMC selected but the separate TMC-sharing checkbox is left unticked.
+ await online.locator("#rc-partner").selectOption("TMC Roofing");
+ await online.locator("#rcOnlineSubmit").click();
+ await online.waitForFunction(()=>window.__capturedEnquiries?.length===1);
+ let captured=await online.evaluate(()=>window.__capturedEnquiries[0]);
+ assert.equal(captured.preferred_company,"TMC Roofing");
+ assert.equal(captured.share_with_tmc,false);
+ assert.equal(captured.share_with_tmc_consent_at,null);
+ console.log("PASS_ONLINE_ENQUIRY TMC selected; sharing unticked => false/null");
+
+ // Explicitly tick the separate checkbox: only this case may carry consent and a timestamp.
+ await online.locator("#rcOnlineConsent").check();
+ await online.locator("#rcTmcShareConsent").check();
+ await online.locator("#rcOnlineSubmit").click();
+ await online.waitForFunction(()=>window.__capturedEnquiries?.length===2);
+ captured=await online.evaluate(()=>window.__capturedEnquiries[1]);
+ assert.equal(captured.preferred_company,"TMC Roofing");
+ assert.equal(captured.share_with_tmc,true);
+ assert.ok(typeof captured.share_with_tmc_consent_at==="string" && !Number.isNaN(Date.parse(captured.share_with_tmc_consent_at)));
+ console.log("PASS_ONLINE_ENQUIRY explicit TMC consent => true and valid timestamp");
+
+ // Selecting another roofing system removes the TMC preference and consent.
+ await online.locator("#rcOnlineConsent").check();
+ await online.locator("#rc-roof").selectOption("tile-slate");
+ await online.locator("#rcOnlineSubmit").click();
+ await online.waitForFunction(()=>window.__capturedEnquiries?.length===3);
+ captured=await online.evaluate(()=>window.__capturedEnquiries[2]);
+ assert.equal(captured.roof,"tile-slate");
+ assert.equal(captured.preferred_company,"");
+ assert.equal(captured.share_with_tmc,false);
+ assert.equal(captured.share_with_tmc_consent_at,null);
+ assert.equal(await online.locator("#rcTmcConsentWrap").isHidden(),true);
+ assert.equal(await online.evaluate(()=>location.protocol),"http:");
+ assert.deepEqual(onlineErrors,[]);
+ console.log("PASS_ONLINE_ENQUIRY non-Built-Up roof => no TMC sharing; no page errors; mocked writes only");
+ await onlineContext.close();
 }finally{
  if(browser)await browser.close();
  await new Promise(resolve=>server.close(resolve));
