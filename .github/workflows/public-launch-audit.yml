@@ -1,7 +1,7 @@
 name: Public launch visual and navigation audit
 on:
   push:
-    branches: [main]
+    branches: [main, test/roofing-connect-consent-browser-audit]
     paths:
       - "scripts/audit-public-launch.mjs"
       - ".github/workflows/public-launch-audit.yml"
