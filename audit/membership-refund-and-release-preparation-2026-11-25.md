@@ -24,3 +24,11 @@ The legal contact address remains only on the published Terms and refunds pages 
 - Membership sender requires separate send-scoped scheduler authorization and tested no-duplicate protection. Existing course worker must remain unchanged.
 - UK Consumer Contracts Regulations 2013 and Consumer Rights Act 2015; draft new DMCCA subscription regulations propose 1 January 2027 commencement, subject to final confirmation. Check pre-contract information, reminders, easy exit, durable termination and cooling-off requirements before that date. Sources: https://www.legislation.gov.uk/uksi/2013/3134/contents ; https://www.gov.uk/government/publications/subscription-contracts ; https://www.legislation.gov.uk/ukdsi/2026/9780348287912/regulation/1 .
 - Only after gates pass: approved contract snapshot, coordinated release, verify rollback route and no unapproved charges. Supabase Free; no retired email provider.
+
+## Follow-up implementation status — 1 December 2026
+
+A read-only review of the current deployed code found the live membership UI release switch set to true in `members.html`. The production checkout, billing portal and membership webhook Edge Functions are deployed and each contains a release boolean set to true. Each also has a separate runtime environment-variable gate (checkout, portal and fulfilment respectively). Those secret environment-variable values are not exposed by this read-only audit, so actual live checkout, portal and fulfilment readiness cannot be certified from code alone.
+
+The connected live Stripe account currently has no live subscriptions, no refunds and no disputes. The membership confirmation outbox is empty. No live membership transaction or real customer email was created during this audit.
+
+Before describing the £5 membership lifecycle as fully verified, complete an owner-authorised sandbox subscription purchase, automatic access check, cancellation-at-period-end check, failed-renewal/failed-payment handling check, cooling-off cancellation/refund check, preservation of separately purchased course access, and Postmark confirmation/delivery callback. Do not run a live £5 checkout or change runtime release switches as part of a read-only audit.
