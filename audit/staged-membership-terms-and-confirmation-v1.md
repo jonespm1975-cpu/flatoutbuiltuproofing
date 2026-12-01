@@ -1,6 +1,6 @@
 # Proposed £5 Learning Pass terms — not yet offered
 Version: membership-2026-11-24-v1 (draft, not a contract).
-Seller: Paul Jones trading as Flat Out Built-Up Roofing, 52 Bedhampton Way, Leigh Park, Havant, Hampshire, PO9 2DP, United Kingdom. Contact: flatoutbuiltuproofing@gmail.com. Stripe processes payments; the seller remains responsible for the service. No VAT is added while the business is not VAT registered.
+Seller: Paul Jones trading as Flat Out Built-Up Roofing. Seller legal contact address is shown only on the published Terms page. Contact: flatoutbuiltuproofing@gmail.com. Stripe processes payments; the seller remains responsible for the service. No VAT is added while the business is not VAT registered.
 
 ## Proposed customer wording
 The optional Learning Pass costs £5 per month, charged immediately and automatically each month until cancelled. There is no minimum term beyond the current monthly billing period. Before payment, the checkout must identify exactly which currently available resources the pass includes. Planned content is not included unless expressly listed as available. Separately purchased £9.99 courses remain separate and are not removed when membership ends. Access requires a signed-in account, compatible browser, internet connection and JavaScript. Training is educational only; it does not certify competence or replace practical training or site-specific safety arrangements.
