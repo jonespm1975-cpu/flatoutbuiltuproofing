@@ -32,3 +32,11 @@ A read-only review of the current deployed code found the live membership UI rel
 The connected live Stripe account currently has no live subscriptions, no refunds and no disputes. The membership confirmation outbox is empty. No live membership transaction or real customer email was created during this audit.
 
 Before describing the £5 membership lifecycle as fully verified, complete an owner-authorised sandbox subscription purchase, automatic access check, cancellation-at-period-end check, failed-renewal/failed-payment handling check, cooling-off cancellation/refund check, preservation of separately purchased course access, and Postmark confirmation/delivery callback. Do not run a live £5 checkout or change runtime release switches as part of a read-only audit.
+
+## Payment failure and dispute code review — 1 December 2026
+
+The live £5 membership Stripe webhook endpoint is enabled and subscribed to `invoice.payment_failed`, subscription changes, refunds, disputes and early-fraud-warning events. Static code review confirms signed-event and live-mode checks, canonical subscription retrieval, payment-evidence checks, and reconciliation against the recorded user/reservation/terms. If an invoice is not paid, the code changes an otherwise-active subscription to `past_due`; the membership access check grants access only for `active` subscriptions without a payment hold. Full refunds of the initial £5 invoice trigger a membership cancellation; qualifying refunds, disputes and early-fraud warnings place access on hold pending reconciliation. This is a code review, not a live failure-event test.
+
+The live Stripe account currently shows zero live subscriptions, zero refunds, zero disputes and no failed-payment events. Therefore no real failed renewal existed to replay or repair during this audit.
+
+The 24-course specialist checkout and webhook functions both retain `RELEASE_APPROVED=false`. Their Stripe webhook endpoint is enabled, but the functions refuse checkout/fulfilment while the code lock and separate runtime gate are not approved. Keep that lock in place until the required independent technical/NFRC review and signed sandbox tests are complete.
