@@ -6,10 +6,7 @@ create table if not exists public.course_lesson_progress (
   lesson_key text not null check (char_length(lesson_key) between 1 and 100),
   lesson_title text not null check (char_length(lesson_title) between 1 and 180),
   completed_at timestamptz not null default now(),
-  primary key (user_id, course_id, lesson_key),
-  constraint course_lesson_progress_live_purchase_fk
-    foreign key (user_id, course_id) references public.course_access(user_id, course_id)
-    on delete cascade
+  primary key (user_id, course_id, lesson_key)
 );
 alter table public.course_lesson_progress enable row level security;
 drop policy if exists "Learners read their own course progress" on public.course_lesson_progress;
