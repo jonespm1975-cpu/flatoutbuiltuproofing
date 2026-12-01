@@ -90,6 +90,39 @@ async function initialise() {
         for (const item of courseProgress) list.append(node('li', '', item.lesson_title + ' · ' + new Date(item.completed_at).toLocaleDateString('en-GB')));
         if (courseProgress.length) card.append(node('p', 'library-progress-title', 'Completed lessons'), list);
         else card.append(node('p', 'library-meta', 'No lessons marked complete yet.'));
+        const form = node('form', 'library-progress-form');
+        const lessonInput = node('input', 'library-lesson-input');
+        lessonInput.type = 'text';
+        lessonInput.name = 'lesson_title';
+        lessonInput.maxLength = 180;
+        lessonInput.required = true;
+        lessonInput.placeholder = 'Lesson or chapter completed';
+        lessonInput.setAttribute('aria-label', 'Lesson or chapter completed');
+        const mark = node('button', 'library-mark-button', 'Add completed lesson');
+        mark.type = 'submit';
+        form.append(lessonInput, mark);
+        const feedback = node('p', 'library-meta');
+        feedback.setAttribute('role', 'status');
+        form.addEventListener('submit', async event => {
+          event.preventDefault();
+          const title = lessonInput.value.trim();
+          if (!title) return;
+          mark.disabled = true;
+          feedback.textContent = 'Saving your progress…';
+          const { error } = await supabase.from('course_lesson_progress').upsert({
+            user_id: userId, course_id: id,
+            lesson_key: title.toLocaleLowerCase('en-GB').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 100),
+            lesson_title: title
+          }, { onConflict: 'user_id,course_id,lesson_key' });
+          if (error) {
+            feedback.textContent = 'Could not save progress. Please try again.';
+            mark.disabled = false;
+          } else {
+            feedback.textContent = 'Progress saved.';
+            location.reload();
+          }
+        });
+        card.append(form, feedback);
         if (id === 'beginner-training-course') {
           const link = node('a', 'library-link', 'Open your course');
           link.href = 'members.html#paidContent';
@@ -103,10 +136,12 @@ async function initialise() {
       }
     }
     progressList.replaceChildren();
-    if (!progress.length) progressList.append(node('p', 'library-empty', 'Completed lessons will appear here as you mark them complete inside your courses.'));
+    if (progressResult.error) progressList.append(node('p', 'library-empty', 'Lesson progress tracking will be available when the dashboard database update is installed.'));
+    else if (!progress.length) progressList.append(node('p', 'library-empty', 'Completed lessons will appear here as you record your progress in your owned courses.'));
     else for (const item of progress.slice(0, 12)) progressList.append(node('p', 'library-progress-row', item.lesson_title + ' · ' + courseInfo(item.course_id).title));
     certificates.replaceChildren();
-    if (!certs.length) certificates.append(node('p', 'library-empty', 'Certificates issued after an eligible course assessment will appear here. No certificates have been issued to this account yet.'));
+    if (certificateResult.error) certificates.append(node('p', 'library-empty', 'Certificate records will appear here when certificate issuing is enabled.'));
+    else if (!certs.length) certificates.append(node('p', 'library-empty', 'No certificates have been issued to this account yet. Certificates will appear here after an eligible assessment and verified issue.'));
     else for (const cert of certs) {
       const card = node('article', 'library-certificate');
       card.append(node('strong', '', courseInfo(cert.course_id).title), node('p', 'library-meta', 'Certificate ' + cert.certificate_code + ' · Issued ' + new Date(cert.issued_at).toLocaleDateString('en-GB')));
