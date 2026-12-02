@@ -4,7 +4,7 @@
 
 - Rewrote all 200 private course records in Supabase to content version `subject-specific-rewrite-2026-12-02-v3`.
 - Each course contains four lesson sections, a worked case, a written exercise and model response, a study plan, visual metadata and five knowledge-check questions.
-- Updated the four 44-course source packs for course IDs 07–50 in `course-production/remaining-176/`; assessment arrays in those packs now match the private lesson bank.
+- The lesson JSON packs were removed from the public branch head after confirming the repository is public. The full 200-course lesson content, 1,000 quiz items and answer keys remain in the private Supabase table; public GitHub retains metadata and release documentation only.
 - Replaced the first 24 private course records (IDs 01–06 in each discipline) in the database. These first-24 rewritten records are currently represented in the private database, not in a new consolidated GitHub JSON pack.
 - Rewrote all 1,000 course knowledge-check questions from the course lesson sections. Each question has four options, a server-side answer key and a rationale. The learner endpoint must continue to strip answer keys.
 - Rewrote all 400 final-exam bank rows. There are 100 unique question records per discipline, two per course across 50 courses. All remain inactive and unapproved.
@@ -40,7 +40,7 @@ Deployed `academy-learning-engine` v8 was inspected read-only. The source contai
 - 50 randomized final-exam questions, 90% pass mark, one-use sessions, and a 24-hour delay after failure;
 - final certificate generation after rechecking all 50 completions.
 
-The deployed `specialist-course-content` v15 source was inspected read-only. It requires a verified sign-in, checks the owner preview allowlist, and otherwise enforces customer release lock, individual paid entitlement and Stripe payment-risk checks. The owner preview is read-only and does not create learner progress or certificates. The live-branch owner preview page was updated at main commit `f25205ac68af84d2be9b8720350221276071b9c8` to show the discipline-level reference image, the course-specific conceptual diagram, worked case and model response. The commit was confirmed in GitHub; no workflow run was returned and the public page deployment could not be independently verified from this session.
+The deployed `specialist-course-content` v15 source was inspected read-only. It requires a verified sign-in, checks the owner preview allowlist, and otherwise enforces customer release lock, individual paid entitlement and Stripe payment-risk checks. The owner preview is read-only and does not create learner progress or certificates. The live-branch owner preview page was updated at main commit `b67465d66893dc0c7b0c7dcc1a17c31d0f688dc3` to show the discipline-level reference image, course-specific conceptual diagram, three visual production briefs, worked case, model response, question answer and rationale. The commit was confirmed in GitHub; no workflow run was returned and the public page deployment could not be independently verified from this session.
 
 ## Not yet proven / release blockers
 
@@ -55,7 +55,7 @@ This is not a completed end-to-end learner journey test. The following have not 
 8. final discipline certificate and customer-visible download;
 9. Postmark purchase confirmation delivery and duplicate protection.
 
-No test learner credentials or session tokens were available to this review. Database state has not been fabricated to simulate learner success. The course catalogue PR remains draft and unmerged. The PR branch is 12 commits behind `main` (GitHub currently reports mergeable); rebase/merge and deployment checks remain separate release steps.
+No test learner credentials or session tokens were available to this review. Database state has not been fabricated to simulate learner success. The course catalogue PR remains draft and unmerged. Its branch head was reset to a sanitized tree based on current `main`; the latest comparison showed 0 commits behind and GitHub reported mergeable. No CI workflow runs were returned.
 
 ## Content quality limitation
 
@@ -71,9 +71,9 @@ The rewrite is a substantial subject-focused editorial draft, not a signed techn
 - A database audit after the v3 rewrite found 1,000 course assessment items, all with four options and valid answer indices. Question stems were then prefixed with their course IDs; the resulting audit reports 1,000 distinct course-question stems.
 - The final-exam bank reports 100 distinct questions in each discipline, covering all 50 source courses in that discipline. Each course has two records. All 400 remain inactive and unapproved.
 - The owner-only course-content response was upgraded to v16. Only the verified, confirmed owner account receives answer keys and rationales. The ordinary customer response continues to receive question text and options only.
-- The owner preview page was updated to show answer keys, rationales, worked examples, model exercise guidance and the three visual production briefs. The GitHub file is committed, but a successful Pages deployment of this exact commit has not been independently verified.
+- The owner preview page was updated to show answer keys, rationales, worked examples, model exercise guidance and the three visual production briefs. The GitHub file is committed at `b67465d66893dc0c7b0c7dcc1a17c31d0f688dc3`, but a successful Pages deployment of this exact commit has not been independently verified.
 - Static review of the learner UI found that a failed course quiz could not start a fresh session, and a failed final exam left the eligibility control disabled. The PR branch now includes a new-attempt control for course quizzes and re-enables final-exam eligibility after failure; the final-exam form is replaced on retry rather than duplicated.
-- The UI changes are committed to the draft PR branch. The PR is not merged. After the latest base-branch change GitHub reports the PR is not currently mergeable; no CI checks were returned for the inspected commit.
+- The UI changes are committed to the draft PR branch. The PR is not merged. After sanitising the branch against current `main`, GitHub reported the PR mergeable; no CI checks were returned for the inspected commit.
 
 ## Remaining release blockers — reaffirmed
 
@@ -88,3 +88,10 @@ The rewrite is a substantial subject-focused editorial draft, not a signed techn
 ### Additional content-depth audit
 
 A word-count check of the four lesson-section bodies found 468–729 words per course, averaging 657 words; 179 of 200 courses are below 700 lesson-body words. This is not enough to substantiate the planned approximately 30-minute specialist course. The v3 work is therefore an improved editorial draft and assessment framework, not a finished 30-minute course library. Each course still needs expanded technical teaching, examples, learner activities and discipline-specific review before approval.
+
+
+## Public-repository security follow-up
+
+The GitHub repository is public. During this review, the lesson JSON packs containing course text and answer keys were found on the public draft branch. The PR branch head has now been force-reset to a sanitised tree based on current `main`; the current branch tree and PR diff no longer include those lesson-content JSON files. The private Supabase course-content table remains the source for the secure reader.
+
+**Important residual limitation:** old commit-SHA raw URLs were still retrievable when checked after the branch reset. A normal branch reset or file deletion does not purge GitHub's retained commit objects or cached raw content. Full purge requires GitHub Support's sensitive-data removal process and cache purge, or a separately planned repository migration. Do not assume the earlier public copies are fully erased. No customer purchase data or payment secrets were involved in those files, but lesson drafts and answer keys were exposed in the public repository history.
