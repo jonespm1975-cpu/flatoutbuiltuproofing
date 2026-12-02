@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="same-origin">
+<title>Private Leads Dashboard | Flat Out Roofing Academy</title>
+<style>
+:root{color-scheme:dark;--gold:#e5bd62;--pale:#ffe8aa;--line:#6f5725;--bg:#070809;--panel:#111316;--muted:#a6abb2;--green:#8bd3a1}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#3b3020 0,#101113 42%,#050607 100%);color:#f4f0e6;font:15px/1.5 Arial,sans-serif}
+.shell{width:min(100% - 28px,1120px);margin:22px auto 40px}.brand{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0 18px;border-bottom:1px solid var(--line)}.logo{width:min(310px,54vw);max-height:86px;object-fit:contain}.brand-note{text-align:right;color:var(--muted);font-size:12px}.pill{display:inline-block;border:1px solid #80662b;border-radius:99px;padding:5px 10px;color:var(--pale);font-size:11px;letter-spacing:.08em}
+.panel{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#17191c,#090a0b);box-shadow:0 18px 48px #0009;padding:clamp(18px,3vw,28px);margin-top:20px}
+h1,h2{font-family:Georgia,serif;color:var(--pale);margin:0 0 10px}h1{font-size:clamp(29px,5vw,43px)}h2{font-size:22px}.muted{color:var(--muted)}.small{font-size:12px}
+#gate{max-width:510px;margin:40px auto}.field{display:block;margin:16px 0;color:#d9c99d;font-size:13px}.field input{display:block;width:100%;margin-top:7px;padding:14px;border-radius:9px;border:1px solid #655126;background:#070809;color:#fff;font-size:16px}
+button{border:1px solid #ffe5a0;border-radius:9px;padding:12px 16px;background:linear-gradient(135deg,#ffe7a0,#b77c16);color:#171108;font-weight:900;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.secondary{background:#111316;color:var(--pale);border-color:#80662b}.error{color:#ffb7a8}.success{color:var(--green)}
+#dashboard[hidden],#gate[hidden],#detail[hidden]{display:none!important}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.metric{border:1px solid #705823;border-radius:12px;padding:15px;background:linear-gradient(145deg,#191a1b,#090a0b)}.metric small{display:block;color:var(--muted)}.metric strong{display:block;color:var(--pale);font:700 30px Georgia;margin-top:5px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px;font-size:13px}th{text-align:left;color:#d6bd7b;border-bottom:1px solid #59451d;padding:10px 8px}td{padding:11px 8px;border-bottom:1px solid #ffffff18;color:#e9e4d8}tr:hover td{background:#d6a93b0b}.ref{color:var(--pale);font-weight:700}.status{display:inline-block;border:1px solid #80662b;border-radius:99px;padding:3px 9px;color:var(--pale);font-size:11px}.view{padding:7px 11px;font-size:12px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.detail-item{border-bottom:1px solid #ffffff1c;padding:8px 0}.detail-item b{display:block;color:#d6bd7b;font-size:11px;text-transform:uppercase;letter-spacing:.07em}.detail-item span{overflow-wrap:anywhere}.note{margin-top:16px;padding:12px;border:1px solid #705823;border-radius:10px;background:#3b2d1244;color:#d6cba9;font-size:12px}.foot{text-align:center;color:#858b92;font-size:11px;margin-top:18px}
+@media(max-width:700px){.brand{display:block;text-align:center}.logo{margin:auto}.brand-note{text-align:center;margin-top:8px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-grid{grid-template-columns:1fr}.shell{width:min(100% - 18px,1120px);margin-top:10px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="brand">
+<img class="logo" src="/assets/flat-out-built-up-roofing-logo.svg" alt="Flat Out Built-Up Roofing">
+<div class="brand-note"><div class="pill">PRIVATE OWNER WORKSPACE</div><div>Flat Out Roofing Academy · Leads</div><div>Read-only access · No public registration</div></div>
+</header>
+<section id="gate" class="panel">
+<div class="pill">AUTHENTICATED ACCESS REQUIRED</div>
+<h1>Owner Sign In</h1>
+<p class="muted">Sign in with the existing owner account. This page does not create accounts or collect customer details before owner verification.</p>
+<form id="signInForm">
+<label class="field">Owner email address<input id="email" type="email" autocomplete="username" required></label>
+<label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label>
+<button id="signIn" type="submit">SECURE SIGN IN</button>
+</form>
+<p id="gateMessage" class="small" role="status" aria-live="polite"></p>
+<p class="small muted">Forgotten password? <a href="login.html?next=owner-leads.html" style="color:#e4c66f">Use account recovery</a>.</p>
+<div class="note">Access is checked against the designated owner account and the database's existing row-level security policies. Do not share your password. Never enter it into a message or support chat.</div>
+</section>
+<section id="denied" class="panel" hidden>
+<h1>Owner access not authorised</h1><p class="muted">This account is not permitted to view the private Leads dashboard.</p><button id="deniedSignOut" class="secondary">SIGN OUT</button>
+</section>
+<section id="dashboard" hidden>
+<div class="panel">
+<div class="topline"><div><div class="pill">OWNER VERIFIED</div><h1>Leads Control Centre</h1><div class="muted small">Genuine records from your private enquiries database · Read-only mode</div></div><button id="refresh" class="secondary">REFRESH DATA</button></div>
+<div class="metrics">
+<div class="metric"><small>New enquiries</small><strong id="newCount">—</strong></div>
+<div class="metric"><small>Reviewed</small><strong id="reviewedCount">—</strong></div>
+<div class="metric"><small>Closed</small><strong id="closedCount">—</strong></div>
+<div class="metric"><small>Latest records shown</small><strong id="shownCount">—</strong></div>
+</div>
+<div class="topline"><h2>Recent roofing enquiries</h2><span id="updated" class="muted small">Waiting for data…</span></div>
+<div class="table-wrap"><table><thead><tr><th>Received</th><th>Roofing section</th><th>Property</th><th>Area</th><th>Work requested</th><th>Status</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="7" class="muted">Loading authorised enquiries…</td></tr></tbody></table></div>
+<div class="note">Privacy: customer email addresses and full project notes are not shown in the list. Select “View details” for one enquiry at a time. No status changes, sponsor approvals, exports or payments are available in this first release.</div>
+</div>
+<section id="detail" class="panel" hidden>
+<div class="topline"><h2>Enquiry details</h2><button id="closeDetail" class="secondary">CLOSE DETAILS</button></div>
+<div id="detailBody" class="detail-grid"></div>
+</section>
+<div class="topline" style="margin:14px 4px"><span id="sessionLabel" class="muted small">Owner session active</span><button id="signOut" class="secondary">SIGN OUT</button></div>
+</section>
+<p class="foot">FLAT OUT BUILT-UP ROOFING · PRIVATE OWNER DASHBOARD · READ-ONLY RELEASE</p>
+</main>
+<script type="module">
+import { supabase } from './auth.js';
+const OWNER_ID='87fca075-224a-4379-bafb-3a01e41890f4';
+const OWNER_EMAIL='jonespm1975@gmail.com';
+const $=id=>document.getElementById(id);
+const gate=$('gate'),dashboard=$('dashboard'),denied=$('denied');
+let ownerUser=null;
+function message(target,text,kind=''){target.textContent=text;target.className='small '+kind}
+function safeText(value){return value===null||value===undefined||value===''?'—':String(value)}
+function addDetail(label,value){const box=document.createElement('div');box.className='detail-item';const b=document.createElement('b');b.textContent=label;const s=document.createElement('span');s.textContent=safeText(value);box.append(b,s);$('detailBody').append(box)}
+function showGate(){gate.hidden=false;dashboard.hidden=true;denied.hidden=true}
+function showDenied(){gate.hidden=true;dashboard.hidden=true;denied.hidden=false}
+function showDashboard(){gate.hidden=true;denied.hidden=true;dashboard.hidden=false}
+async function verifyOwner(){const {data,error}=await supabase.auth.getUser();const user=data?.user;if(error||!user||user.is_anonymous)return null;if(user.id!==OWNER_ID||user.email?.toLowerCase()!==OWNER_EMAIL)return false;return user}
+async function loadEnquiries(){
+ $('refresh').disabled=true;$('updated').textContent='Refreshing securely…';
+ try{
+  const [recent,...counts]=await Promise.all([
+   supabase.from('roofing_project_enquiries').select('id,created_at,roof,property,area,work,timescale,status,preferred_company,share_with_tmc,share_with_tmc_consent_at').order('created_at',{ascending:false}).limit(100),
+   ...['new','reviewed','closed'].map(status=>supabase.from('roofing_project_enquiries').select('id',{count:'exact',head:true}).eq('status',status))
+  ]);
+  if(recent.error)throw recent.error;
+  if(counts.some(x=>x.error))throw counts.find(x=>x.error).error;
+  $('newCount').textContent=counts[0].count??0;$('reviewedCount').textContent=counts[1].count??0;$('closedCount').textContent=counts[2].count??0;
+  $('shownCount').textContent=recent.data.length;
+  const body=$('rows');body.replaceChildren();
+  if(!recent.data.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=7;td.className='muted';td.textContent='No roofing enquiries have been submitted yet.';tr.append(td);body.append(tr)}
+  for(const item of recent.data){
+   const tr=document.createElement('tr');
+   const date=new Date(item.created_at).toLocaleString('en-GB',{timeZone:'Europe/London'});
+   for(const value of [date,safeText(item.roof),safeText(item.property),safeText(item.area),safeText(item.work)]){const td=document.createElement('td');td.textContent=value;tr.append(td)}
+   const st=document.createElement('td');const pill=document.createElement('span');pill.className='status';pill.textContent=safeText(item.status);st.append(pill);tr.append(st);
+   const action=document.createElement('td');const button=document.createElement('button');button.className='view secondary';button.textContent='VIEW DETAILS';button.addEventListener('click',()=>openDetails(item.id));action.append(button);tr.append(action);body.append(tr)
+  }
+  $('updated').textContent='Updated '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})+' UK';
+ }catch(error){$('updated').textContent='Could not load authorised enquiries. Please refresh.';$('rows').replaceChildren();const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=7;td.className='error';td.textContent='The database did not return the enquiry list. Your existing records have not been changed.';tr.append(td);$('rows').append(tr)}
+ finally{$('refresh').disabled=false}
+}
+async function openDetails(id){
+ $('detail').hidden=false;$('detailBody').replaceChildren();addDetail('Loading','Retrieving this enquiry securely…');
+ const {data,error}=await supabase.from('roofing_project_enquiries').select('id,contact_email,detail,timescale,preferred_company,share_with_tmc,share_with_tmc_consent_at').eq('id',id).single();
+ $('detailBody').replaceChildren();
+ if(error||!data){addDetail('Details','Unable to retrieve this enquiry.');return}
+ addDetail('Enquiry reference',data.id);addDetail('Customer email',data.contact_email);addDetail('Project notes',data.detail);addDetail('Timescale',data.timescale);addDetail('Preferred company',data.preferred_company);addDetail('Permission to share with partner',data.share_with_tmc?'Yes':'No');addDetail('Sharing consent recorded',data.share_with_tmc_consent_at?new Date(data.share_with_tmc_consent_at).toLocaleString('en-GB',{timeZone:'Europe/London'}):'No consent timestamp recorded');
+ $('detail').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function signOut(){await supabase.auth.signOut();ownerUser=null;showGate();message($('gateMessage'),'You have been signed out.')}
+$('signInForm').addEventListener('submit',async event=>{
+ event.preventDefault();const button=$('signIn');button.disabled=true;message($('gateMessage'),'Verifying owner credentials…');
+ try{
+  const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  if(error)throw error;
+  $('password').value='';
+  const verified=await verifyOwner();
+  if(!verified){await supabase.auth.signOut();showDenied();return}
+  ownerUser=verified;showDashboard();$('sessionLabel').textContent='Signed in as '+OWNER_EMAIL;await loadEnquiries();
+ }catch{message($('gateMessage'),'Sign-in could not be completed. Check your details and try again.','error')}
+ finally{button.disabled=false}
+});
+$('refresh').addEventListener('click',loadEnquiries);$('signOut').addEventListener('click',signOut);$('deniedSignOut').addEventListener('click',signOut);$('closeDetail').addEventListener('click',()=>{$('detail').hidden=true;$('detailBody').replaceChildren()});
+try{const user=await verifyOwner();if(user){ownerUser=user;showDashboard();$('sessionLabel').textContent='Signed in as '+OWNER_EMAIL;await loadEnquiries()}else if(user===false){showDenied()}else{showGate()}}catch{showGate();message($('gateMessage'),'Unable to verify your session. Please sign in again.','error')}
+</script>
+</body>
+</html>
