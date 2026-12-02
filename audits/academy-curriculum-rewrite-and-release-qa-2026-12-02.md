@@ -87,7 +87,7 @@ The rewrite is a substantial subject-focused editorial draft, not a signed techn
 
 ### Additional content-depth audit
 
-A word-count check of the four lesson-section bodies found 468–729 words per course, averaging 657 words; 179 of 200 courses are below 700 lesson-body words. This is not enough to substantiate the planned approximately 30-minute specialist course. The v3 work is therefore an improved editorial draft and assessment framework, not a finished 30-minute course library. Each course still needs expanded technical teaching, examples, learner activities and discipline-specific review before approval.
+A fresh word-count check of the four lesson-section bodies found 468–1,312 words per course, averaging 661 words; 178 of 200 courses are below 700 lesson-body words. All 200 courses have exactly three visual production briefs (600 total). This is not enough to substantiate the planned approximately 30-minute specialist course. The v3 work is therefore an improved editorial draft and assessment framework, not a finished 30-minute course library. Each course still needs expanded technical teaching, examples, learner activities and discipline-specific review before approval.
 
 
 ## Public-repository security follow-up
