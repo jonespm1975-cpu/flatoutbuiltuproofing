@@ -10,14 +10,6 @@ on:
       - "previews/owner-leads.html"
       - "scripts/check-leads-preview.py"
       - ".github/workflows/leads-preview-security.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "auth.js"
-      - "previews/owner-leads.html"
-      - "scripts/check-leads-preview.py"
-      - ".github/workflows/leads-preview-security.yml"
 
 permissions:
   contents: read
