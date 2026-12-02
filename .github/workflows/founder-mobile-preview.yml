@@ -6,6 +6,7 @@ on:
     paths:
       - "founder-standards.html"
       - "monetisation.html"
+      - "site-tracking.js"
       - "*.css"
       - ".github/workflows/founder-mobile-preview.yml"
   workflow_dispatch:
@@ -31,7 +32,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Capture iPhone-sized and tablet previews
+      - name: Capture readable iPhone screens and tablet previews
         run: |
           mkdir -p preview-artifacts
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/preview-server.log 2>&1 &
@@ -43,10 +44,32 @@ jobs:
             fi
             sleep 1
           done
-          npx playwright screenshot --browser chromium --viewport-size "390,844" --full-page http://127.0.0.1:4173/founder-standards.html preview-artifacts/founder-iphone.png
-          npx playwright screenshot --browser chromium --viewport-size "390,844" --full-page http://127.0.0.1:4173/monetisation.html preview-artifacts/monetisation-iphone.png
-          npx playwright screenshot --browser chromium --viewport-size "768,1024" --full-page http://127.0.0.1:4173/founder-standards.html preview-artifacts/founder-tablet.png
-          npx playwright screenshot --browser chromium --viewport-size "768,1024" --full-page http://127.0.0.1:4173/monetisation.html preview-artifacts/monetisation-tablet.png
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+            for (const [slug, path] of [['founder', 'founder-standards.html'], ['monetisation', 'monetisation.html']]) {
+              await phone.goto('http://127.0.0.1:4173/' + path, { waitUntil: 'networkidle' });
+              await phone.evaluate(() => window.scrollTo(0, 0));
+              const height = await phone.evaluate(() => document.documentElement.scrollHeight);
+              const step = 760;
+              let part = 1;
+              for (let y = 0; y < height; y += step) {
+                await phone.evaluate(pos => window.scrollTo(0, pos), y);
+                await phone.waitForTimeout(180);
+                await phone.screenshot({ path: `preview-artifacts/${slug}-iphone-screen-${String(part).padStart(2, '0')}.png` });
+                part++;
+              }
+            }
+            const tablet = await browser.newPage({ viewport: { width: 768, height: 1024 }, deviceScaleFactor: 1 });
+            for (const [slug, path] of [['founder', 'founder-standards.html'], ['monetisation', 'monetisation.html']]) {
+              await tablet.goto('http://127.0.0.1:4173/' + path, { waitUntil: 'networkidle' });
+              await tablet.screenshot({ path: `preview-artifacts/${slug}-tablet.png`, fullPage: true });
+            }
+            await browser.close();
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
 
       - name: Upload visual previews
         uses: actions/upload-artifact@v4
