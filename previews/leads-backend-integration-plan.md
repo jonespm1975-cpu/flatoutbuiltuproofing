@@ -73,7 +73,7 @@ A fresh, read-only check of `public.roofing_project_enquiries` confirmed:
 - `authenticated` has SELECT privilege only; INSERT, UPDATE and DELETE privileges are false.
 - The aggregate status query returned 3 records, all with status `new`. No customer email addresses or free-text project notes were read.
 
-The Supabase security advisor also reports existing warnings outside this Leads preview: the public `get_approved_roofing_contractors()` SECURITY DEFINER function is executable by anon/authenticated; `has_active_membership()` and `outstanding_course_orders(owner_view boolean)` are executable by authenticated users; leaked-password protection is disabled. These require a separate impact review before any changes. They were not changed as part of this task because permissions may support existing live site features.
+The Supabase security advisor also reports existing warnings outside this Leads preview: the public `get_approved_roofing_contractors()` SECURITY DEFINER function is executable by anon/authenticated; `has_active_membership()` and `outstanding_course_orders(owner_view boolean)` are executable by authenticated users; leaked-password protection is disabled. A read-only definition review found that the contractor function returns only approved directory fields, the membership function checks only `auth.uid()`, and `outstanding_course_orders` checks the owner UUID before allowing `owner_view=true` while otherwise limiting results to the caller's own orders. No immediate cross-user data leak was evident from those definitions, but grants and intended exposure still merit a separate review. No function permissions or Auth settings were changed because they may support existing live site features.
 
 ## Automated preview checks
 
