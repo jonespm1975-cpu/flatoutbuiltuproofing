@@ -68,6 +68,7 @@ A fresh, read-only check of `public.roofing_project_enquiries` confirmed:
 - Row Level Security is enabled.
 - The `enquiry_read` SELECT policy allows users to see their own rows and grants the designated owner UUID access to all rows; the dashboard's owner UUID matches that policy.
 - The `enquiry_review` UPDATE policy is present, but the authenticated database role has no UPDATE table privilege, so this dashboard remains effectively read-only.
+- A simulated authenticated owner session using the designated owner UUID can see 3 enquiries; a separate simulated ordinary authenticated user can see 0. These checks returned counts only, not customer details.
 - `anon` has no SELECT privilege.
 - `authenticated` has SELECT privilege only; INSERT, UPDATE and DELETE privileges are false.
 - The aggregate status query returned 3 records, all with status `new`. No customer email addresses or free-text project notes were read.
