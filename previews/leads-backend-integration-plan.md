@@ -74,6 +74,12 @@ A fresh, read-only check of `public.roofing_project_enquiries` confirmed:
 
 The Supabase security advisor also reports existing warnings outside this Leads preview: the public `get_approved_roofing_contractors()` SECURITY DEFINER function is executable by anon/authenticated; `has_active_membership()` and `outstanding_course_orders(owner_view boolean)` are executable by authenticated users; leaked-password protection is disabled. These require a separate impact review before any changes. They were not changed as part of this task because permissions may support existing live site features.
 
+## Automated preview checks
+
+A non-deploying GitHub Actions workflow and static safety script were added to the preview branch. The run on commit `34aeae7096f69d5a156ba81ae44c996b42e4bec5` completed successfully: all 14 checks passed. The checks cover owner UUID verification, anonymous-session rejection, publishable-key-only browser configuration, no hardcoded owner email, minimal list fields, one-record detail retrieval, no enquiry write methods, safe text rendering, noindex, the public-staging disclaimer, iOS back-forward-cache clearing/re-verification and the recovery-route allow-list.
+
+This is static source validation only. It does not replace a real browser sign-in test or a separate-account/RLS test, and it does not deploy the preview.
+
 ## Public staging limitation
 
 The preview is a static page in a public GitHub repository. The sign-in screen itself is not a hosting-level password wall. The enquiry data remains subject to Supabase Auth, the owner-ID check and database RLS. Do not describe the staging URL as a private website or publish/share it as a confidential page. Do not deploy it until a safe staging-hosting decision is approved.
