@@ -76,6 +76,7 @@ function addDetail(label,value){const box=document.createElement('div');box.clas
 function showGate(){gate.hidden=false;dashboard.hidden=true;denied.hidden=true}
 function showDenied(){gate.hidden=true;dashboard.hidden=true;denied.hidden=false}
 function showDashboard(){gate.hidden=true;denied.hidden=true;dashboard.hidden=false}
+function clearPrivateData(){ $('rows').replaceChildren(); $('detailBody').replaceChildren(); $('detail').hidden=true; for(const id of ['newCount','reviewedCount','closedCount','shownCount'])$(id).textContent='—'; $('updated').textContent='Signed out'; $('sessionLabel').textContent='No active owner session'; }
 async function verifyOwner(){const {data,error}=await supabase.auth.getUser();const user=data?.user;if(error||!user||user.is_anonymous)return null;if(user.id!==OWNER_ID||user.email?.toLowerCase()!==OWNER_EMAIL)return false;return user}
 async function loadEnquiries(){
  $('refresh').disabled=true;$('updated').textContent='Refreshing securely…';
@@ -109,7 +110,7 @@ async function openDetails(id){
  addDetail('Enquiry reference',data.id);addDetail('Customer email',data.contact_email);addDetail('Project notes',data.detail);addDetail('Timescale',data.timescale);addDetail('Preferred company',data.preferred_company);addDetail('Permission to share with partner',data.share_with_tmc?'Yes':'No');addDetail('Sharing consent recorded',data.share_with_tmc_consent_at?new Date(data.share_with_tmc_consent_at).toLocaleString('en-GB',{timeZone:'Europe/London'}):'No consent timestamp recorded');
  $('detail').scrollIntoView({behavior:'smooth',block:'start'});
 }
-async function signOut(){await supabase.auth.signOut();ownerUser=null;showGate();message($('gateMessage'),'You have been signed out.')}
+async function signOut(){await supabase.auth.signOut();clearPrivateData();ownerUser=null;showGate();message($('gateMessage'),'You have been signed out.')}
 $('signInForm').addEventListener('submit',async event=>{
  event.preventDefault();const button=$('signIn');button.disabled=true;message($('gateMessage'),'Verifying owner credentials…');
  try{
@@ -117,7 +118,7 @@ $('signInForm').addEventListener('submit',async event=>{
   if(error)throw error;
   $('password').value='';
   const verified=await verifyOwner();
-  if(!verified){await supabase.auth.signOut();showDenied();return}
+  if(!verified){await supabase.auth.signOut();clearPrivateData();showDenied();return}
   ownerUser=verified;showDashboard();$('sessionLabel').textContent='Signed in as '+OWNER_EMAIL;await loadEnquiries();
  }catch{message($('gateMessage'),'Sign-in could not be completed. Check your details and try again.','error')}
  finally{button.disabled=false}
