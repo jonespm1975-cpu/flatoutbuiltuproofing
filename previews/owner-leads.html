@@ -85,7 +85,7 @@ async function loadEnquiries(){
  $('refresh').disabled=true;$('updated').textContent='Refreshing securely…';
  try{
   const [recent,...counts]=await Promise.all([
-   supabase.from('roofing_project_enquiries').select('id,created_at,roof,property,area,work,timescale,status,preferred_company,share_with_tmc,share_with_tmc_consent_at').order('created_at',{ascending:false}).limit(100),
+   supabase.from('roofing_project_enquiries').select('id,created_at,roof,property,area,work,timescale,status,preferred_company').order('created_at',{ascending:false}).limit(100),
    ...['new','reviewed','closed'].map(status=>supabase.from('roofing_project_enquiries').select('id',{count:'exact',head:true}).eq('status',status))
   ]);
   if(recent.error)throw recent.error;
@@ -128,6 +128,10 @@ $('signInForm').addEventListener('submit',async event=>{
  finally{button.disabled=false}
 });
 $('refresh').addEventListener('click',loadEnquiries);$('signOut').addEventListener('click',signOut);$('deniedSignOut').addEventListener('click',signOut);$('closeDetail').addEventListener('click',()=>{$('detail').hidden=true;$('detailBody').replaceChildren()});
+// Clear private records before the browser stores this page in its back-forward cache.
+window.addEventListener('pagehide',()=>{clearPrivateData();ownerUser=null;showGate()});
+// Re-verify the owner session and reload records if iOS Safari restores this page from cache.
+window.addEventListener('pageshow',async event=>{if(!event.persisted)return;clearPrivateData();showGate();try{const user=await verifyOwner();if(user){ownerUser=user;showDashboard();$('sessionLabel').textContent='Owner session verified';await loadEnquiries()}else if(user===false){showDenied()}else{message($('gateMessage'),'Your session needs verification. Sign in again to continue.')}}catch{showGate();message($('gateMessage'),'Unable to verify your session. Please sign in again.','error')}});
 try{const user=await verifyOwner();if(user){ownerUser=user;showDashboard();$('sessionLabel').textContent='Owner session verified';await loadEnquiries()}else if(user===false){showDenied()}else{showGate()}}catch{showGate();message($('gateMessage'),'Unable to verify your session. Please sign in again.','error')}
 </script>
 </body>
