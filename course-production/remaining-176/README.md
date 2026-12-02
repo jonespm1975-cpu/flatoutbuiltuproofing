@@ -1,7 +1,7 @@
 # Remaining 176 course production manifest
 
 ## Scope
-This pack contains course IDs 07–50 across the four roofing disciplines: 44 courses per discipline, 176 in total. Together with the 24 replacement courses in positions 01–06, the catalogue has 50 course positions per discipline.
+The private academy content store contains course IDs 07–50 across the four roofing disciplines: 44 courses per discipline, 176 in total. Together with the first 24 replacement courses in positions 01–06, the catalogue has 50 course positions per discipline. Lesson text, assessment options and answer keys are stored in the private Supabase table and are not committed to this public repository.
 
 ## Content policy
 These replacement lessons are written as general roofing-industry learning resources. They focus on terminology, product-document awareness, safe planning, HSE awareness, record keeping, communication, quality administration, maintenance reporting and professional development.
@@ -11,10 +11,10 @@ The lessons exclude external trade-body technical specifications, endorsements, 
 ## Teaching packs
 | Discipline | IDs | Count | File |
 |---|---:|---:|---|
-| Built-Up Roofing | BU-07–BU-50 | 44 | `bu-courses-07-to-50.json` |
-| Tile & Slate Roofing | TS-07–TS-50 | 44 | `ts-courses-07-to-50.json` |
-| Metal & Sheet Roofing | MS-07–MS-50 | 44 | `ms-courses-07-to-50.json` |
-| Liquid Applied Roofing Systems | LA-07–LA-50 | 44 | `la-courses-07-to-50.json` |
+| Built-Up Roofing | BU-07–BU-50 | 44 | Private Supabase store |
+| Tile & Slate Roofing | TS-07–TS-50 | 44 | Private Supabase store |
+| Metal & Sheet Roofing | MS-07–MS-50 | 44 | Private Supabase store |
+| Liquid Applied Roofing Systems | LA-07–LA-50 | 44 | Private Supabase store |
 
 ## Included in each replacement course
 - Four structured learning sections.
@@ -34,7 +34,7 @@ The lessons exclude external trade-body technical specifications, endorsements, 
 - No course is represented as accredited or as a trade qualification.
 
 ## Verification
-The four replacement packs contain 44 unique course IDs each, spanning 07–50. Each course contains four learning sections, five course-linked assessment questions and a conceptual diagram specification. The first 24 replacement courses are now also represented in `course-production/first-24/first-24-replacements.json`. The matching private database records are flagged non-NFRC-dependent, remain locked, and await competent content review before release.
+The private Supabase store contains the 176 course records and the first 24 replacements. Each course contains four learning sections, five course-linked assessment questions and a conceptual diagram specification. Public GitHub files contain only the course catalogue metadata and release documentation; lesson text, question options and answer keys are not included in the current branch tree. The private records are flagged non-NFRC-dependent, remain locked, and await competent content review before release.
 
 ## Required before release
 1. Competent specialist review of each discipline's content.
