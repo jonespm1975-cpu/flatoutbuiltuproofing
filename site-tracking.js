@@ -102,14 +102,14 @@ function show(){
  if(notice||blocked||ownerDevice())return;
  notice=document.createElement("section");
  notice.setAttribute("role","region");notice.setAttribute("aria-label","Optional analytics preferences");
- notice.style.cssText="position:fixed;z-index:2147483000;left:12px;right:12px;bottom:12px;max-width:600px;margin:auto;background:#101016;color:#fff4d7;border:1px solid #d9b453;border-radius:14px;padding:15px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 7px 32px #000c";
- const lead=document.createElement("p");lead.style.margin="0 0 10px";lead.textContent="Optional site analytics: may we count your page visits and course-link clicks, including where you arrived from (QR, search or social)? We use a short-lived session identifier and do not share it with advertisers.";
- const links=document.createElement("p");links.style.margin="0 0 12px";
+ notice.style.cssText="position:fixed;z-index:2147483000;left:12px;right:12px;bottom:12px;max-width:440px;max-height:min(34vh,260px);overflow:auto;margin:auto;background:#101016;color:#fff4d7;border:1px solid #d9b453;border-radius:14px;padding:12px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 7px 32px #000c";
+ const lead=document.createElement("p");lead.style.margin="0 0 8px";lead.textContent="Your choice: allow optional, privacy-conscious site analytics? We count visits and course-link clicks, including broad source categories. No advertising pixels; no sharing with advertisers.";
+ const links=document.createElement("p");links.style.margin="0 0 8px";
  const privacy=document.createElement("a");privacy.href="/privacy.html";privacy.textContent="Privacy details";privacy.style.color="#ffe08b";
  links.append(privacy);
  const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:10px;flex-wrap:wrap";
  for(const [label,value] of [["Reject optional analytics","no"],["Allow optional analytics","yes"]]){
-  const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="flex:1 1 170px;padding:9px 10px;background:#292122;color:#ffe8b0;border:1px solid #d9b453;border-radius:8px;font:inherit;cursor:pointer";
+  const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="flex:1 1 150px;padding:8px 9px;background:#292122;color:#ffe8b0;border:1px solid #d9b453;border-radius:8px;font:inherit;cursor:pointer";
   b.addEventListener("click",()=>choose(value));buttons.append(b);
  }
  notice.append(lead,links,buttons);document.body.append(notice);
