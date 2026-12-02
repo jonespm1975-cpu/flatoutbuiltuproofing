@@ -16,7 +16,7 @@ checks = {
         r"service_role|sb_secret_", dashboard + auth, re.IGNORECASE
     ),
     "no owner email address is hardcoded": not re.search(
-        r"jonespm1975@gmail\\.com|flatoutbuiltuproofing@gmail\\.com",
+        r"jonespm1975@gmail\.com|flatoutbuiltuproofing@gmail\.com",
         dashboard + auth,
         re.IGNORECASE,
     ),
@@ -28,7 +28,7 @@ checks = {
         ".eq('id',id).single()" in dashboard
     ),
     "no browser-side enquiry write operations": not re.search(
-        r"\\.from\\(['\"]roofing_project_enquiries['\"]\\)\\s*\\.\\s*(insert|update|upsert|delete)\\s*\\(",
+        r"\.from\(['\"]roofing_project_enquiries['\"]\)\s*\.\s*(insert|update|upsert|delete)\s*\(",
         dashboard,
         re.IGNORECASE,
     ),
@@ -46,6 +46,6 @@ failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
     print(f"{'PASS' if passed else 'FAIL'}: {name}")
 if failed:
-    print(f"\\n{len(failed)} check(s) failed.")
+    print(f"\n{len(failed)} check(s) failed.")
     sys.exit(1)
-print(f"\\nAll {len(checks)} Leads preview safety checks passed.")
+print(f"\nAll {len(checks)} Leads preview safety checks passed.")
