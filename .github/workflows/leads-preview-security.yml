@@ -4,6 +4,17 @@ on:
   push:
     branches:
       - preview/complete-leads-solution
+      - preview/leads-security-pr-trigger
+    paths:
+      - "auth.js"
+      - "login.html"
+      - "previews/owner-leads.html"
+      - "scripts/check-leads-preview.py"
+      - ".github/workflows/leads-preview-security.yml"
+  pull_request:
+    branches:
+      - preview/complete-leads-solution
+    types: [opened, synchronize, reopened]
     paths:
       - "auth.js"
       - "login.html"
