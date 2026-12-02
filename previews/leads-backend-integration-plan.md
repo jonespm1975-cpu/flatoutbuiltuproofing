@@ -81,6 +81,12 @@ A non-deploying GitHub Actions workflow and static safety script were added to t
 
 The later dashboard-label-only commit `3a0017bd9682514d264754fcd28a7f2b09e9bc51` also passed all 14 checks. This is static source validation only. It does not replace a real browser sign-in test or a separate-account/RLS test, and it does not deploy the preview.
 
+## Password recovery route correction
+
+The existing login page previously sent a password-reset user back to `members.html`, even when they had started from the Leads sign-in route. The preview branch now stores only the allow-listed destination locally for 30 minutes, restores it after a successful password update, and still sends the reset email to the already-configured `login.html` redirect URL. If browser storage is unavailable, the reset request continues and falls back to the safe default route. No Supabase redirect allow-list or Auth settings were changed.
+
+The expanded workflow run on commit `75030cee6028d5b379ed5f19c0a1294fa8a83a31` passed all 19 static checks, including the recovery-path safeguards.
+
 ## Public staging limitation
 
 The preview is a static page in a public GitHub repository. The sign-in screen itself is not a hosting-level password wall. The enquiry data remains subject to Supabase Auth, the owner-ID check and database RLS. Do not describe the staging URL as a private website or publish/share it as a confidential page. Do not deploy it until a safe staging-hosting decision is approved.
