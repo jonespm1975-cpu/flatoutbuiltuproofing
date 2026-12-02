@@ -55,18 +55,22 @@ The inspected owner-review policies use an owner-specific identity check. Before
 
 - `previews/owner-leads.html` now contains the private owner sign-in gate and read-only roofing enquiry dashboard.
 - Reuses the existing `auth.js` Supabase client and its publishable browser key; no service-role or secret key is embedded.
-- Checks both the designated owner user ID and the confirmed owner email before displaying enquiry data.
-- Reads `roofing_project_enquiries` using the existing owner RLS policy. The list query requests only reference, date, roof, property, area, work, timescale, status, preferred company and sharing-consent fields.
+- Checks the designated Supabase Auth user ID before displaying enquiry data; no owner email address is embedded in the page.
+- Reads `roofing_project_enquiries` using the existing owner RLS policy. The list query requests only the reference, date, roof, property, area, work, timescale, status and preferred company. Consent fields are retrieved only for the single enquiry opened in the detail view.
 - Loads contact email and free-text project detail only after the owner opens one specific enquiry.
 - No insert, update, delete, export, sponsor approval or payment actions are included.
 - Uses the existing `login.html` account-recovery route; no public registration is offered on the owner page.
+
+## Public staging limitation
+
+The preview is a static page in a public GitHub repository. The sign-in screen itself is not a hosting-level password wall. The enquiry data remains subject to Supabase Auth, the owner-ID check and database RLS. Do not describe the staging URL as a private website or publish/share it as a confidential page. Do not deploy it until a safe staging-hosting decision is approved.
 
 ## Verification still required before release
 
 - Sign in through the preview using the owner's own credentials; never send credentials through chat.
 - Confirm the genuine enquiry list and exact status counts load on iPhone and desktop.
 - Test a different authenticated account and an anonymous session; neither may view other customers' enquiries.
-- Confirm the owner can sign out and that browser back/refresh does not expose cached private records.
+- Confirm the owner can sign out and that browser back/refresh does not expose cached private records. The page now clears private DOM data on `pagehide` and re-verifies the owner session when restored from the browser back-forward cache; verify this on iOS Safari.
 - Confirm the dashboard has no console errors and the current main homepage remains unchanged.
 
 No tables, policies, functions, keys, users, payments, live forms, production pages or homepage assets were changed. The new dashboard is committed only to the unmerged draft preview branch.
