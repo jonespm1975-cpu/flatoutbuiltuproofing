@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Owner Course Preview | Flat Out Built-Up Roofing</title>
+<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="interior-preview-four.css">
+<style>
+body{background:#090909;color:#f8ecd2;font:16px/1.65 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px}
+a{color:#f7d27e}h1,h2,h3{color:#efcd83}
+article,fieldset,.panel{border:1px solid #987546;border-radius:12px;background:#16130f;padding:18px;margin:16px 0}
+label{display:block;margin:10px 0}select,button{max-width:100%;width:100%;padding:12px;border-radius:6px;font:inherit;min-height:46px}
+button{background:#d8af5b;color:#100a02;font-weight:bold;cursor:pointer}
+[hidden]{display:none!important}.banner{border:1px solid #d8af5b;background:#241b0e;padding:14px;border-radius:10px;color:#ffe4a8}
+.muted{color:#b9af9e}#status{white-space:pre-wrap}li{margin:8px 0}
+</style>
+</head>
+<body><main>
+<nav><a href="index.html">Home</a> · <a href="members.html">My Learning</a> · <a href="specialist-courses.html">Course catalogue</a></nav>
+<h1>Owner course preview</h1>
+<p class="banner"><strong>OWNER PREVIEW — DRAFT CONTENT.</strong> This is a private, read-only inspection area for the verified academy owner. It does not record lesson progress, assessments, course completions, certificates, purchases or payments. Customer release locks remain in place.</p>
+<p id="status" role="status" aria-live="polite">Checking your verified academy account…</p>
+<section id="preview" hidden>
+<form id="courseForm">
+<label for="course">Choose one of the 200 draft courses</label>
+<select id="course" required><option value="">Select a course</option></select>
+<button type="submit">Open course preview</button>
+</form>
+<div id="content" hidden></div>
+</section>
+<script type="module">
+import {supabase,requireUser} from './auth.js';
+const status=document.querySelector('#status'),preview=document.querySelector('#preview'),select=document.querySelector('#course'),form=document.querySelector('#courseForm'),content=document.querySelector('#content');
+const api='https://fhyhshakmvqwzdyannec.supabase.co/functions/v1/specialist-course-content';
+const key='sb_publishable_U5QORbnSzGR4j1_8hrmCGg_GOeQ5jwu';
+const make=(tag,value)=>{const el=document.createElement(tag);el.textContent=String(value??'');return el};
+function addText(parent,tag,value){if(value!==undefined&&value!==null&&value!=='')parent.append(make(tag,value))}
+function addList(parent,items){if(!Array.isArray(items)||!items.length)return;const list=document.createElement('ol');for(const item of items){const li=document.createElement('li');if(typeof item==='string')li.textContent=item;else if(item&&typeof item==='object')li.textContent=JSON.stringify(item);else li.textContent=String(item);list.append(li)}parent.append(list)}
+function render(c){
+ content.replaceChildren();content.hidden=false;
+ const intro=document.createElement('article');addText(intro,'h2',c.title);addText(intro,'p',c.objective);addText(intro,'p','Draft learning material for owner review only. It is not an approved specification, method statement, installation instruction or accredited qualification.');content.append(intro);
+ if(Array.isArray(c.sections))c.sections.forEach((s,i)=>{const a=document.createElement('article');addText(a,'h3','Section '+(i+1)+' — '+s.heading);addText(a,'p',s.body);content.append(a)});
+ if(c.exercise){const a=document.createElement('article');addText(a,'h3','Desk-based exercise');addText(a,'p',c.exercise);content.append(a)}
+ if(Array.isArray(c.assessment)){const a=document.createElement('article');addText(a,'h3','Course knowledge check — preview');c.assessment.forEach((q,i)=>{addText(a,'h4','Question '+(i+1));addText(a,'p',q.question);addList(a,q.options)});content.append(a)}
+ if(c.references){const a=document.createElement('article');addText(a,'h3','References and further reading');if(Array.isArray(c.references))addList(a,c.references);else addText(a,'p',typeof c.references==='string'?c.references:JSON.stringify(c.references));content.append(a)}
+ if(c.study_plan){const a=document.createElement('article');addText(a,'h3','Suggested study plan');if(Array.isArray(c.study_plan))addList(a,c.study_plan);else addText(a,'p',JSON.stringify(c.study_plan));content.append(a)}
+}
+const user=await requireUser('owner-course-preview.html');
+if(user){
+ if(user.email?.toLowerCase()!=='flatoutbuiltuproofing@gmail.com'||!user.email_confirmed_at){status.textContent='This page is restricted to the verified academy owner account.'}
+ else{
+  status.textContent='Owner account verified. Read-only preview is available.';
+  preview.hidden=false;
+  const groups=[['bu','Built-Up Roofing'],['ts','Tile & Slate Roofing'],['ms','Metal & Sheet Roofing'],['la','Liquid Applied Roofing Systems']];
+  for(const [prefix,label] of groups){const group=document.createElement('optgroup');group.label=label;for(let n=1;n<=50;n++){const id=prefix+'-'+String(n).padStart(2,'0');const option=document.createElement('option');option.value=id;option.textContent=label+' — Course '+String(n).padStart(2,'0');group.append(option)}select.append(group)}
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();content.hidden=true;content.replaceChildren();status.textContent='Loading the selected draft securely…';
+   try{
+    const {data,error}=await supabase.auth.getSession();if(error||!data.session)throw Error('Please sign in again.');
+    const response=await fetch(api+'?course='+encodeURIComponent(select.value),{headers:{Authorization:'Bearer '+data.session.access_token,apikey:key},cache:'no-store'});
+    const result=await response.json();if(!response.ok||result.owner_preview!==true||result.preview_only!==true||!result.course)throw Error(result.error||'Owner preview access was not confirmed.');
+    render(result.course);status.textContent='Preview loaded. No learner progress, assessment, certificate, entitlement or payment record was created.';
+   }catch(error){status.textContent=error.message||'Course preview could not be loaded.'}
+  });
+ }
+}
+supabase.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.replace('login.html?next=owner-course-preview.html')});
+</script></main></body></html>
