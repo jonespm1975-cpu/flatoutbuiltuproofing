@@ -1,0 +1,36 @@
+name: Leads preview safety checks
+
+on:
+  push:
+    branches:
+      - preview/complete-leads-solution
+    paths:
+      - "auth.js"
+      - "previews/owner-leads.html"
+      - "scripts/check-leads-preview.py"
+      - ".github/workflows/leads-preview-security.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "auth.js"
+      - "previews/owner-leads.html"
+      - "scripts/check-leads-preview.py"
+      - ".github/workflows/leads-preview-security.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-safety:
+    name: Static owner-dashboard safety checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run Leads preview checks
+        run: python scripts/check-leads-preview.py
