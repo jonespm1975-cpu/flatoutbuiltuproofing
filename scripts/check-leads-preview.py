@@ -7,6 +7,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 dashboard = (root / "previews/owner-leads.html").read_text(encoding="utf-8")
 auth = (root / "auth.js").read_text(encoding="utf-8")
+login = (root / "login.html").read_text(encoding="utf-8")
 
 checks = {
     "owner UUID verification is present": "user.id!==OWNER_ID" in dashboard,
@@ -40,6 +41,20 @@ checks = {
     "private DOM is cleared on pagehide": "addEventListener('pagehide'" in dashboard,
     "owner is re-verified after bfcache restore": "addEventListener('pageshow'" in dashboard,
     "owner dashboard route is allow-listed": "previews/owner-leads.html" in auth,
+    "password recovery stores only an allow-listed destination": (
+        'localStorage.setItem(nextStorageKey' in login
+        and 'return safeNext(saved.path)' in login
+    ),
+    "password recovery destination expires": (
+        "Date.now() + 30 * 60 * 1000" in login
+        and "Number(saved.expiresAt) > Date.now()" in login
+    ),
+    "password recovery keeps the configured redirect URL unchanged": (
+        'redirectTo: "https://flatoutbuiltuproofing.co.uk/login.html"' in login
+    ),
+    "password recovery returns through the safe destination": (
+        "location.replace(getNextAfterRecovery())" in login
+    ),
 }
 
 failed = [name for name, passed in checks.items() if not passed]
