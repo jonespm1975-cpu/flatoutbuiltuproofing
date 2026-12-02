@@ -14,8 +14,9 @@ def inline_module(document):
     match = re.search(r'<script type="module">([\s\S]*?)</script>', document)
     return match.group(1) if match else ""
 
-def module_parses(source):
+def module_parses(source, label):
     if not source:
+        print(f"JavaScript module not found: {label}")
         return False
     try:
         result = subprocess.run(
@@ -26,7 +27,10 @@ def module_parses(source):
             check=False,
         )
     except FileNotFoundError:
+        print("Node.js is not installed on this runner.")
         return False
+    if result.returncode != 0:
+        print(f"JavaScript syntax output for {label}:\\n{result.stderr}")
     return result.returncode == 0
 
 checks = {
@@ -78,9 +82,9 @@ checks = {
     "storage failure does not block password reset": (
         "Password reset must still work if browser storage is unavailable." in login
     ),
-    "Supabase client module parses": module_parses(auth),
-    "login page module parses": module_parses(inline_module(login)),
-    "owner dashboard module parses": module_parses(inline_module(dashboard)),
+    "Supabase client module parses": module_parses(auth, "auth.js"),
+    "login page module parses": module_parses(inline_module(login), "login.html"),
+    "owner dashboard module parses": module_parses(inline_module(dashboard), "owner-leads.html"),
 }
 
 failed = [name for name, passed in checks.items() if not passed]
