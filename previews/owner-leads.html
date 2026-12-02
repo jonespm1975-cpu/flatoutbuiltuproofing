@@ -78,7 +78,10 @@ function showDenied(){gate.hidden=true;dashboard.hidden=true;denied.hidden=false
 function showDashboard(){gate.hidden=true;denied.hidden=true;dashboard.hidden=false}
 function clearPrivateData(){ $('rows').replaceChildren(); $('detailBody').replaceChildren(); $('detail').hidden=true; for(const id of ['newCount','reviewedCount','closedCount','shownCount'])$(id).textContent='—'; $('updated').textContent='Signed out'; $('sessionLabel').textContent='No active owner session'; }
 async function verifyOwner(){const {data,error}=await supabase.auth.getUser();const user=data?.user;if(error||!user||user.is_anonymous)return null;if(user.id!==OWNER_ID)return false;return user}
+async function requireVerifiedOwner(){const verified=await verifyOwner();if(verified){ownerUser=verified;return true}await supabase.auth.signOut();clearPrivateData();ownerUser=null;if(verified===false)showDenied();else showGate();return false}
+supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'||event==='USER_DELETED'){clearPrivateData();ownerUser=null;showGate();message($('gateMessage'),'Your owner session has ended. Sign in again to continue.')}});
 async function loadEnquiries(){
+ if(!await requireVerifiedOwner())return;
  $('refresh').disabled=true;$('updated').textContent='Refreshing securely…';
  try{
   const [recent,...counts]=await Promise.all([
@@ -103,6 +106,7 @@ async function loadEnquiries(){
  finally{$('refresh').disabled=false}
 }
 async function openDetails(id){
+ if(!await requireVerifiedOwner())return;
  $('detail').hidden=false;$('detailBody').replaceChildren();addDetail('Loading','Retrieving this enquiry securely…');
  const {data,error}=await supabase.from('roofing_project_enquiries').select('id,contact_email,detail,timescale,preferred_company,share_with_tmc,share_with_tmc_consent_at').eq('id',id).single();
  $('detailBody').replaceChildren();
