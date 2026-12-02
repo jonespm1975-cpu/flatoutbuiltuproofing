@@ -20,7 +20,8 @@ button{background:#d8af5b;color:#100a02;font-weight:bold;cursor:pointer}
 <nav><a href="index.html">Home</a> · <a href="members.html">My Learning</a> · <a href="specialist-courses.html">Course catalogue</a></nav>
 <h1>Owner course preview</h1>
 <p class="banner"><strong>OWNER PREVIEW — DRAFT CONTENT.</strong> This is a private, read-only inspection area for the verified academy owner. It does not record lesson progress, assessments, course completions, certificates, purchases or payments. Customer release locks remain in place.</p>
-<button id="switchAccount" type="button" style="width:100%;padding:12px;margin:12px 0;border:1px solid #d8af5b;border-radius:8px;background:#17130d;color:#ffe4a8;font:inherit;font-weight:700">Switch academy account / Sign out</button>\n<p id="status" role="status" aria-live="polite">Checking your verified academy account…</p>
+<button id="switchAccount" type="button" style="width:100%;padding:12px;margin:12px 0;border:1px solid #d8af5b;border-radius:8px;background:#17130d;color:#ffe4a8;font:inherit;font-weight:700">Switch academy account / Sign out</button>
+<p id="status" role="status" aria-live="polite">Checking your verified academy account…</p>
 <section id="preview" hidden>
 <form id="courseForm">
 <label for="course">Choose one of the 200 draft courses</label>
@@ -46,7 +47,8 @@ function render(c){
  if(c.references){const a=document.createElement('article');addText(a,'h3','References and further reading');if(Array.isArray(c.references))addList(a,c.references);else addText(a,'p',typeof c.references==='string'?c.references:JSON.stringify(c.references));content.append(a)}
  if(c.study_plan){const a=document.createElement('article');addText(a,'h3','Suggested study plan');if(Array.isArray(c.study_plan))addList(a,c.study_plan);else addText(a,'p',JSON.stringify(c.study_plan));content.append(a)}
 }
-switchAccount.addEventListener('click',async()=>{switchAccount.disabled=true;switchAccount.textContent='Signing out…';const {error}=await supabase.auth.signOut();if(error){status.textContent='Could not sign out. Please refresh and try again.';switchAccount.disabled=false;switchAccount.textContent='Switch academy account / Sign out';return;}location.replace('login.html?next=owner-course-preview.html')});\nconst user=await requireUser('owner-course-preview.html');
+switchAccount.addEventListener('click',async()=>{switchAccount.disabled=true;switchAccount.textContent='Signing out…';const {error}=await supabase.auth.signOut();if(error){status.textContent='Could not sign out. Please refresh and try again.';switchAccount.disabled=false;switchAccount.textContent='Switch academy account / Sign out';return;}location.replace('login.html?next=owner-course-preview.html')});
+const user=await requireUser('owner-course-preview.html');
 if(user){
  if(user.email?.trim().toLowerCase()!=='flatoutbuiltuproofing@gmail.com'){status.textContent='This page is restricted to the verified academy owner account. Please sign out and sign in with the academy owner email.'}
  else{
