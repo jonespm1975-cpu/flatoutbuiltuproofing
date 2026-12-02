@@ -6,6 +6,7 @@ on:
       - preview/complete-leads-solution
     paths:
       - "auth.js"
+      - "login.html"
       - "previews/owner-leads.html"
       - "scripts/check-leads-preview.py"
       - ".github/workflows/leads-preview-security.yml"
