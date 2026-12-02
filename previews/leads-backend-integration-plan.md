@@ -85,7 +85,7 @@ The later dashboard-label-only commit `3a0017bd9682514d264754fcd28a7f2b09e9bc51`
 
 The existing login page previously sent a password-reset user back to `members.html`, even when they had started from the Leads sign-in route. The preview branch now stores only the allow-listed destination locally for 30 minutes, restores it after a successful password update, and still sends the reset email to the already-configured `login.html` redirect URL. If browser storage is unavailable, or the recovery link is opened in a different browser/device, the reset request still works but falls back to the safe default route. No Supabase redirect allow-list or Auth settings were changed.
 
-The expanded workflow run on commit `75030cee6028d5b379ed5f19c0a1294fa8a83a31` passed all 19 static checks, including the recovery-path safeguards.
+The expanded workflow run on commit `beecaef2fb6bc2e96ca09d37fe382e8be215958f` passed all 22 static checks, including the recovery-path safeguards and JavaScript syntax checks for `auth.js`, the login page and the owner dashboard.
 
 ## Public staging limitation
 
