@@ -48,7 +48,7 @@ function render(c){
 }
 const user=await requireUser('owner-course-preview.html');
 if(user){
- if(user.email?.toLowerCase()!=='flatoutbuiltuproofing@gmail.com'||!user.email_confirmed_at){status.textContent='This page is restricted to the verified academy owner account.'}
+ if(user.email?.trim().toLowerCase()!=='flatoutbuiltuproofing@gmail.com'){status.textContent='This page is restricted to the verified academy owner account. Please sign out and sign in with the academy owner email.'}
  else{
   status.textContent='Owner account verified. Read-only preview is available.';
   preview.hidden=false;
