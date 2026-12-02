@@ -2,12 +2,32 @@
 """Static safety checks for the isolated owner Leads preview."""
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
 dashboard = (root / "previews/owner-leads.html").read_text(encoding="utf-8")
 auth = (root / "auth.js").read_text(encoding="utf-8")
 login = (root / "login.html").read_text(encoding="utf-8")
+
+def inline_module(document):
+    match = re.search(r'<script type="module">([\\s\\S]*?)</script>', document)
+    return match.group(1) if match else ""
+
+def module_parses(source):
+    if not source:
+        return False
+    try:
+        result = subprocess.run(
+            ["node", "--check", "--input-type=module"],
+            input=source,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return False
+    return result.returncode == 0
 
 checks = {
     "owner UUID verification is present": "user.id!==OWNER_ID" in dashboard,
@@ -58,6 +78,9 @@ checks = {
     "storage failure does not block password reset": (
         "Password reset must still work if browser storage is unavailable." in login
     ),
+    "Supabase client module parses": module_parses(auth),
+    "login page module parses": module_parses(inline_module(login)),
+    "owner dashboard module parses": module_parses(inline_module(dashboard)),
 }
 
 failed = [name for name, passed in checks.items() if not passed]
