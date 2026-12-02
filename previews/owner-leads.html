@@ -36,7 +36,7 @@ button{border:1px solid #ffe5a0;border-radius:9px;padding:12px 16px;background:l
 <button id="signIn" type="submit">SECURE SIGN IN</button>
 </form>
 <p id="gateMessage" class="small" role="status" aria-live="polite"></p>
-<p class="small muted">Forgotten password? <a href="login.html?next=owner-leads.html" style="color:#e4c66f">Use account recovery</a>.</p>
+<p class="small muted">Forgotten password? <a href="../login.html?next=previews%2Fowner-leads.html" style="color:#e4c66f">Use account recovery</a>.</p>
 <div class="note">Access is checked against the designated owner account and the database's existing row-level security policies. Do not share your password. Never enter it into a message or support chat.</div>
 </section>
 <section id="denied" class="panel" hidden>
@@ -64,7 +64,7 @@ button{border:1px solid #ffe5a0;border-radius:9px;padding:12px 16px;background:l
 <p class="foot">FLAT OUT BUILT-UP ROOFING · PRIVATE OWNER DASHBOARD · READ-ONLY RELEASE</p>
 </main>
 <script type="module">
-import { supabase } from './auth.js';
+import { supabase } from '../auth.js';
 const OWNER_ID='87fca075-224a-4379-bafb-3a01e41890f4';
 const OWNER_EMAIL='jonespm1975@gmail.com';
 const $=id=>document.getElementById(id);
