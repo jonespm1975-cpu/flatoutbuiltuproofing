@@ -55,6 +55,9 @@ checks = {
     "password recovery returns through the safe destination": (
         "location.replace(getNextAfterRecovery())" in login
     ),
+    "storage failure does not block password reset": (
+        "Password reset must still work if browser storage is unavailable." in login
+    ),
 }
 
 failed = [name for name, passed in checks.items() if not passed]
