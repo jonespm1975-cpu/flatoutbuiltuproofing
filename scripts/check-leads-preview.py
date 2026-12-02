@@ -11,7 +11,7 @@ auth = (root / "auth.js").read_text(encoding="utf-8")
 login = (root / "login.html").read_text(encoding="utf-8")
 
 def inline_module(document):
-    match = re.search(r'<script type="module">([\\s\\S]*?)</script>', document)
+    match = re.search(r'<script type="module">([\s\S]*?)</script>', document)
     return match.group(1) if match else ""
 
 def module_parses(source):
