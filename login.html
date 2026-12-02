@@ -123,7 +123,7 @@
           return safeNext(saved.path);
         }
       } catch {
-        localStorage.removeItem(nextStorageKey);
+        // Storage may be unavailable in private browsing; fall back to the safe URL parameter.
       }
       return fallback;
     }
@@ -240,14 +240,20 @@
       try {
         // Keep only an allow-listed page path locally; do not add query parameters to
         // redirectTo, which must match the Supabase project's configured redirect URLs.
-        localStorage.setItem(nextStorageKey, JSON.stringify({
-          path: safeNext(params.get("next")),
-          expiresAt: Date.now() + 30 * 60 * 1000
-        }));
+        try {
+          localStorage.setItem(nextStorageKey, JSON.stringify({
+            path: safeNext(params.get("next")),
+            expiresAt: Date.now() + 30 * 60 * 1000
+          }));
+        } catch {
+          // Password reset must still work if browser storage is unavailable.
+        }
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: "https://flatoutbuiltuproofing.co.uk/login.html"
         });
-        if (error) localStorage.removeItem(nextStorageKey);
+        if (error) {
+          try { localStorage.removeItem(nextStorageKey); } catch {}
+        }
         // Do not reveal whether an address has an account.
         notify(error ? "Could not request a reset right now. Please try again later." :
           "If this account exists, check your email for reset instructions.");
