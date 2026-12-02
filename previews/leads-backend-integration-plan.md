@@ -1,6 +1,6 @@
 # Leads dashboard backend integration plan
 
-Status: read-only assessment and implementation plan. No production database changes were made.
+Status: Stage 1 dashboard code added to the isolated preview branch. Production database remains unchanged. Owner sign-in and live read-only query still require a browser test with the owner account before release.
 
 ## Existing Supabase structures found
 
@@ -51,6 +51,22 @@ The inspected owner-review policies use an owner-specific identity check. Before
 - Add rate limits, spam protection and retention controls to public submission routes.
 - Test exports for owner-only access and minimise exported personal data.
 
-## Not done
+## Stage 1 implementation added
 
-No tables, policies, functions, keys, users, payments, live forms, production pages or homepage assets were changed. This document is a plan for a later reviewed implementation, not evidence that the dashboard is already connected.
+- `previews/owner-leads.html` now contains the private owner sign-in gate and read-only roofing enquiry dashboard.
+- Reuses the existing `auth.js` Supabase client and its publishable browser key; no service-role or secret key is embedded.
+- Checks both the designated owner user ID and the confirmed owner email before displaying enquiry data.
+- Reads `roofing_project_enquiries` using the existing owner RLS policy. The list query requests only reference, date, roof, property, area, work, timescale, status, preferred company and sharing-consent fields.
+- Loads contact email and free-text project detail only after the owner opens one specific enquiry.
+- No insert, update, delete, export, sponsor approval or payment actions are included.
+- Uses the existing `login.html` account-recovery route; no public registration is offered on the owner page.
+
+## Verification still required before release
+
+- Sign in through the preview using the owner's own credentials; never send credentials through chat.
+- Confirm the genuine enquiry list and exact status counts load on iPhone and desktop.
+- Test a different authenticated account and an anonymous session; neither may view other customers' enquiries.
+- Confirm the owner can sign out and that browser back/refresh does not expose cached private records.
+- Confirm the dashboard has no console errors and the current main homepage remains unchanged.
+
+No tables, policies, functions, keys, users, payments, live forms, production pages or homepage assets were changed. The new dashboard is committed only to the unmerged draft preview branch.
