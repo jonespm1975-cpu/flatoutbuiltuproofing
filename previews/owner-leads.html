@@ -124,7 +124,7 @@ $('signInForm').addEventListener('submit',async event=>{
  finally{button.disabled=false}
 });
 $('refresh').addEventListener('click',loadEnquiries);$('signOut').addEventListener('click',signOut);$('deniedSignOut').addEventListener('click',signOut);$('closeDetail').addEventListener('click',()=>{$('detail').hidden=true;$('detailBody').replaceChildren()});
-try{const user=await verifyOwner();if(user){ownerUser=user;showDashboard();$('sessionLabel').textContent='Signed in as '+OWNER_EMAIL;await loadEnquiries()}else if(user===false){showDenied()}else{showGate()}}catch{showGate();message($('gateMessage'),'Unable to verify your session. Please sign in again.','error')}
+try{const user=await verifyOwner();if(user){ownerUser=user;showDashboard();$('sessionLabel').textContent='Owner session verified';await loadEnquiries()}else if(user===false){showDenied()}else{showGate()}}catch{showGate();message($('gateMessage'),'Unable to verify your session. Please sign in again.','error')}
 </script>
 </body>
 </html>
