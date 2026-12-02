@@ -61,6 +61,17 @@ The inspected owner-review policies use an owner-specific identity check. Before
 - No insert, update, delete, export, sponsor approval or payment actions are included.
 - Uses the existing `login.html` account-recovery route; no public registration is offered on the owner page.
 
+## Read-only security recheck — 2 December 2026
+
+A fresh, read-only check of `public.roofing_project_enquiries` confirmed:
+
+- Row Level Security is enabled.
+- `anon` has no SELECT privilege.
+- `authenticated` has SELECT privilege only; INSERT, UPDATE and DELETE privileges are false.
+- The aggregate status query returned 3 records, all with status `new`. No customer email addresses or free-text project notes were read.
+
+The Supabase security advisor also reports existing warnings outside this Leads preview: the public `get_approved_roofing_contractors()` SECURITY DEFINER function is executable by anon/authenticated; `has_active_membership()` and `outstanding_course_orders(owner_view boolean)` are executable by authenticated users; leaked-password protection is disabled. These require a separate impact review before any changes. They were not changed as part of this task because permissions may support existing live site features.
+
 ## Public staging limitation
 
 The preview is a static page in a public GitHub repository. The sign-in screen itself is not a hosting-level password wall. The enquiry data remains subject to Supabase Auth, the owner-ID check and database RLS. Do not describe the staging URL as a private website or publish/share it as a confidential page. Do not deploy it until a safe staging-hosting decision is approved.
