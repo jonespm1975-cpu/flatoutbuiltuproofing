@@ -83,6 +83,9 @@ with psycopg.connect(url,autocommit=True) as db:
     expect(apply({"status":"canceled","last_stripe_event_created":105}),True,"cancellation applied")
     expect(active(),False,"cancelled membership denied")
     expect(db.execute("select count(*) from internal.membership_confirmation_outbox").fetchone()[0],1,"renewals do not duplicate confirmation")
+    print("DEBUG outbox",db.execute("select status,claim_token,reservation_key from internal.membership_confirmation_outbox").fetchall(),flush=True)
+    print("DEBUG consent",db.execute("select version,immediate_supply,recurring_consent,cancellation_acknowledged from internal.membership_contract_consents").fetchall(),flush=True)
+    print("DEBUG versions",db.execute("select version,approved_at from internal.membership_contract_versions").fetchall(),flush=True)
     with psycopg.connect(url) as first, psycopg.connect(url) as second:
         first.execute("set local statement_timeout='3s'")
         second.execute("set local statement_timeout='3s'")
