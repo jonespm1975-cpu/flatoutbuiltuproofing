@@ -1,5 +1,17 @@
 name: Membership staged lifecycle source tests
 on:
+  pull_request:
+    paths:
+      - "audits/membership-staged-source-2026-11-25/**"
+      - "tests/membership-staged-source.cjs"
+      - "tests/membership-disposable-db.py"
+      - "tests/membership-delivery-webhook.cjs"
+      - "proposals/membership-confirmation-delivery*"
+      - "supabase/functions/membership-live-checkout/**"
+      - "supabase/functions/membership-live-webhook/**"
+      - "supabase/functions/membership-confirmation-worker/**"
+      - "supabase/migrations/20261207223000_membership_contract_v2_explicit_supply_consent.sql"
+      - ".github/workflows/membership-staged-source.yml"
   push:
     branches: [main]
     paths:
@@ -8,7 +20,10 @@ on:
       - "tests/membership-disposable-db.py"
       - "tests/membership-delivery-webhook.cjs"
       - "proposals/membership-confirmation-delivery*"
-
+      - "supabase/functions/membership-live-checkout/**"
+      - "supabase/functions/membership-live-webhook/**"
+      - "supabase/functions/membership-confirmation-worker/**"
+      - "supabase/migrations/20261207223000_membership_contract_v2_explicit_supply_consent.sql"
       - ".github/workflows/membership-staged-source.yml"
   workflow_dispatch:
 permissions:
