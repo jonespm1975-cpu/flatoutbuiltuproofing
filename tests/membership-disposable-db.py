@@ -38,6 +38,7 @@ with psycopg.connect(url,autocommit=True) as db:
       next_payment_at timestamptz,status text default 'pending',claim_token uuid,claimed_at timestamptz,
       provider_message_id text unique,completed_at timestamptz,created_at timestamptz default now());
     """)
+    db.execute("create role anon; create role authenticated; create role service_role;")
     db.execute((root/"audits/membership-staged-source-2026-11-25/database-functions.sql").read_text())
     db.execute((root/"supabase/migrations/20261207223000_membership_contract_v2_explicit_supply_consent.sql").read_text())
     db.execute("insert into internal.live_membership_checkout_reservations values (%s,%s)",(user,reservation))
@@ -65,6 +66,8 @@ with psycopg.connect(url,autocommit=True) as db:
     expect(active(),True,"active unexpired membership grants access")
     expect(apply(invoice="in_fixture"),True,"duplicate invoice replay accepted")
     expect(db.execute("select count(*) from internal.membership_confirmation_outbox").fetchone()[0],1,"one confirmation despite duplicate event")
+    claim=db.execute("select immediate_supply,cancellation_acknowledged,recurring_consent,terms_version from public.claim_membership_confirmation_v2(1)").fetchone()
+    expect(claim,(True,True,True,version),"durable confirmation claim carries all affirmative consent flags")
     db.execute("select set_config('request.jwt.claim.sub',%s,false)",(str(other),))
     expect(active(),False,"another account cannot access entitlement")
     db.execute("select set_config('request.jwt.claim.sub',%s,false)",(str(user),))
