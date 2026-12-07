@@ -30,7 +30,7 @@ with psycopg.connect(url,autocommit=True) as db:
       cancel_at_period_end boolean,last_stripe_event_created bigint,updated_at timestamptz,livemode boolean);
     create table internal.live_membership_checkout_reservations(user_id uuid,reservation_key uuid primary key);
     create table internal.membership_contract_versions(version text primary key,approved_at timestamptz,terms_text text);
-    create table internal.membership_contract_consents(reservation_key uuid primary key,user_id uuid,version text references internal.membership_contract_versions,consented_at timestamptz);
+    create table internal.membership_contract_consents(reservation_key uuid primary key,user_id uuid,version text references internal.membership_contract_versions,consented_at timestamptz,immediate_supply boolean not null default false,recurring_consent boolean not null default false,cancellation_acknowledged boolean not null default false);
     create table internal.membership_confirmation_outbox(
       subscription_id text primary key references public.membership_subscriptions,
       invoice_id text not null unique,reservation_key uuid references internal.membership_contract_consents,
@@ -44,7 +44,7 @@ with psycopg.connect(url,autocommit=True) as db:
     # This fixture uses a disposable database only; no production records are read.
     # The new contract is deliberately unapproved in the migration. A v2 consent
     # cannot grant membership until the owner approves that exact version.
-    db.execute("insert into internal.membership_contract_consents values (%s,%s,%s,now())",(reservation,user,version))
+    db.execute("insert into internal.membership_contract_consents(reservation_key,user_id,version,consented_at,immediate_supply,recurring_consent,cancellation_acknowledged) values (%s,%s,%s,now(),true,true,true)",(reservation,user,version))
     db.execute("select set_config('request.jwt.claim.sub',%s,false)",(str(user),))
     row=dict(user_id=str(user),reservation_key=str(reservation),stripe_subscription_id="sub_fixture",
         stripe_customer_id="cus_fixture",stripe_price_id=price,status="active",current_period_end=expiry.isoformat(),
