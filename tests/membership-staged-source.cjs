@@ -44,7 +44,8 @@ function setup(name,opts={}){
   } static createSubtleCryptoProvider(){return {}}
  }
  const admin={auth:{getUser:async()=>({data:{user:opts.noUser?null:{id:user}},error:null}),admin:{getUserById:async()=>({data:{user:{id:user,email:'customer@fixture.invalid',email_confirmed_at:'2026-11-24'}},error:null})}},from:()=>chain,rpc:async(n,p)=>{call(n);writes.push({n,p});
-  if(n==='apply_membership_event_and_confirmation')return {data:!opts.dbError,error:opts.dbError?{code:'fixture'}:null};
+  if(n==='verify_membership_live_risk_binding')return {data:true,error:null};
+   if(n==='apply_membership_event_and_confirmation')return {data:!opts.dbError,error:opts.dbError?{code:'fixture'}:null};
   if(n==='claim_membership_confirmation')return {data:opts.empty?[]:[job],error:null};
   if(n==='finish_membership_confirmation')return {data:!opts.finishError,error:null};
   if(n==='reserve_live_membership_checkout')return {data:key,error:null};
@@ -76,7 +77,7 @@ const write=h=>h.writes.find(x=>x.n==='apply_membership_event_and_confirmation')
  await check('portal refuses wrong owner','membership-live-portal',{...unlocked,modify:({subscription})=>subscription.metadata.supabase_user_id='wrong'},403,h=>assert.ok(!h.calls.includes('portal')));
  await check('checkout requires consent','membership-live-checkout',{...unlocked,existing:false},422,h=>assert.ok(!h.calls.includes('checkout')));
  await check('duplicate existing membership blocked','membership-live-checkout',unlocked,409,h=>assert.ok(!h.calls.includes('checkout')));
- await check('checkout recorded consent then mocked session','membership-live-checkout',{...unlocked,existing:false},200,h=>assert.ok(h.calls.indexOf('record_membership_contract_consent')<h.calls.indexOf('checkout')),{terms_accepted:true,recurring_billing_consent:true,cancellation_acknowledgement:true,immediate_supply_requested:true,terms_version:'membership-2026-12-07-v2'});
+ await check('checkout recorded consent then mocked session','membership-live-checkout',{...unlocked,existing:false},200,h=>assert.ok(h.calls.indexOf('record_membership_contract_consent')<h.calls.indexOf('checkout'));assert.equal(h.writes.find(x=>x.n==='record_membership_contract_consent').p.p_version,'membership-2026-12-07-v2'),{terms_accepted:true,recurring_billing_consent:true,cancellation_acknowledgement:true,immediate_supply_requested:true,terms_version:'membership-2026-12-07-v2'});
  await check('worker missing authorization','membership-confirmation-worker',unlocked,401,h=>assert.equal(h.calls.length,0),event(),{'x-fobur-worker-key':'wrong'});
  await check('empty queue no send','membership-confirmation-worker',{...unlocked,empty:true},200,h=>assert.ok(!h.calls.includes('postmark-mock')));
  await check('worker records provider acceptance','membership-confirmation-worker',unlocked,200,h=>assert.equal(h.writes.find(x=>x.n==='finish_membership_confirmation').p.p_outcome,'accepted'));
