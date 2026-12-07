@@ -41,6 +41,7 @@ with psycopg.connect(url,autocommit=True) as db:
     db.execute((root/"audits/membership-staged-source-2026-11-25/database-functions.sql").read_text())
     db.execute((root/"supabase/migrations/20261207223000_membership_contract_v2_explicit_supply_consent.sql").read_text())
     db.execute("insert into internal.live_membership_checkout_reservations values (%s,%s)",(user,reservation))
+    # This fixture uses a disposable database only; no production records are read.
     # The new contract is deliberately unapproved in the migration. A v2 consent
     # cannot grant membership until the owner approves that exact version.
     db.execute("insert into internal.membership_contract_consents values (%s,%s,%s,now())",(reservation,user,version))
