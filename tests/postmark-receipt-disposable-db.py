@@ -1,5 +1,6 @@
 """Run the receipt reconciliation migration and rollback regression in disposable PostgreSQL only."""
 # This fixture intentionally uses synthetic records and never touches production.
+# The dedicated receipt workflow filters out membership-only changes.
 import os
 import pathlib
 import psycopg
