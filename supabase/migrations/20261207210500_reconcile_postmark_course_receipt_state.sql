@@ -80,9 +80,15 @@ begin
     end if;
   else
     update public.purchase_confirmations p
-    set confirmation_email_error=left(coalesce(p_details,'Provider outcome requires manual review'),500)
+    set confirmation_email_status='failed',
+        confirmation_email_error=left(coalesce(p_details,'Provider outcome requires manual review'),500)
     where p.stripe_checkout_session_id=p_session_id
       and p.confirmation_email_status='pending';
+
+    get diagnostics changed=row_count;
+    if changed<>1 then
+      raise exception 'Purchase confirmation failure status could not be reconciled';
+    end if;
 
     -- The new queue is now in manual review; do not leave the retired
     -- outbox looking retryable.
