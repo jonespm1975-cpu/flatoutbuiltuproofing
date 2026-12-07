@@ -26,6 +26,8 @@ if public.finish_future_contract_confirmation(sid,token,'accepted',msg,null) the
 if not public.record_future_contract_delivery(msg,recipient,'delivered',now()) or not public.record_future_contract_delivery(msg,recipient,'delivered',now()) then raise exception 'delivery replay failed'; end if;
 if not public.record_future_contract_delivery(msg,recipient,'bounced',now()) or not public.record_future_contract_delivery(msg,recipient,'delivered',now()) then raise exception 'bounce failed'; end if;
 if not exists(select 1 from internal.future_contract_confirmation_jobs where stripe_checkout_session_id=sid and status='bounced' and attempts=1) then raise exception 'bounce ordering failed'; end if;
+if not exists(select 1 from public.purchase_confirmations where stripe_checkout_session_id=sid and confirmation_email_status='failed' and confirmation_email_error='Postmark reported a bounced confirmation email') then raise exception 'bounced purchase confirmation status was not reconciled'; end if;
+if not exists(select 1 from internal.live_purchase_email_outbox where stripe_checkout_session_id=sid and status='failed' and last_error='Postmark reported a bounced confirmation email') then raise exception 'bounced legacy outbox was not reconciled'; end if;
 if exists(select 1 from public.claim_future_contract_confirmations(1)) then raise exception 'unexpected second send'; end if;
 
 -- A provider rejection/ambiguous outcome must close both receipt records for manual review.
