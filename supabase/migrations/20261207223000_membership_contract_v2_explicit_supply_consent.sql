@@ -125,3 +125,53 @@ $function$;
 
 revoke all on function public.claim_membership_confirmation_v2(integer) from public, anon, authenticated;
 grant execute on function public.claim_membership_confirmation_v2(integer) to service_role;
+
+alter table internal.membership_confirmation_outbox
+  add column if not exists delivered_at timestamptz,
+  add column if not exists bounced_at timestamptz,
+  add column if not exists last_error text;
+
+create or replace function public.record_membership_confirmation_delivery(
+  p_provider_message_id text,
+  p_recipient text,
+  p_event text,
+  p_event_at timestamptz
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  changed integer;
+begin
+  if nullif(btrim(p_provider_message_id),'') is null
+     or nullif(btrim(p_recipient),'') is null
+     or p_event not in ('delivered','bounced')
+     or p_event_at is null
+     or p_event_at > clock_timestamp()+interval '2 days'
+     or p_event_at < clock_timestamp()-interval '45 days' then
+    return false;
+  end if;
+
+  update internal.membership_confirmation_outbox o
+  set status=case when o.status='bounced' then 'bounced'
+                  when p_event='bounced' then 'bounced' else 'delivered' end,
+      delivered_at=case when p_event='delivered' and o.status<>'bounced'
+                        then coalesce(o.delivered_at,p_event_at) else o.delivered_at end,
+      bounced_at=case when p_event='bounced'
+                      then coalesce(o.bounced_at,p_event_at) else o.bounced_at end,
+      last_error=case when p_event='bounced'
+                      then 'Postmark reported a bounced membership confirmation'
+                      when o.status<>'bounced' then null else o.last_error end
+  where o.provider_message_id=p_provider_message_id
+    and lower(o.recipient)=lower(p_recipient)
+    and o.status in ('accepted','delivered','bounced');
+
+  get diagnostics changed=row_count;
+  return changed=1;
+end;
+$function$;
+
+revoke all on function public.record_membership_confirmation_delivery(text,text,text,timestamptz) from public, anon, authenticated;
+grant execute on function public.record_membership_confirmation_delivery(text,text,text,timestamptz) to service_role;
