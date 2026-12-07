@@ -6,6 +6,11 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 const root=process.cwd();
+const memberHtml=fs.readFileSync(path.join(root,"members.html"),"utf8");
+const membershipUiReleased=memberHtml.includes("const MEMBERSHIP_UI_RELEASE_APPROVED = true;");
+assert.match(memberHtml,/I expressly request immediate supply of the digital content now/);
+assert.match(memberHtml,/I acknowledge that once immediate digital supply begins, I will lose the statutory 14-day right to cancel this digital-content membership/);
+assert.match(memberHtml,/terms_version:'membership-2026-12-07-v2'/);
 const server=http.createServer((req,res)=>{
  const p=path.resolve(root,"."+new URL(req.url,"http://localhost").pathname);
  if(!p.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
@@ -68,9 +73,13 @@ try{
    assert.equal(await page.locator("#mobileAppAccess").isVisible(),paid);
    assert.equal(await page.locator("#paidContent").isVisible(),false);
    assert.equal(await page.locator("#sandboxMembershipManagement").isVisible(),false);
-   await page.locator("#liveMembershipControls").waitFor({state:"visible"});
-   assert.equal(await page.locator("#liveMembershipOffer").isVisible(),true,"nonmember sees subscription offer");
-   assert.equal(await page.locator("#liveMembershipManage").isVisible(),false,"nonmember cannot manage subscription");
+   if(membershipUiReleased){
+    await page.locator("#liveMembershipControls").waitFor({state:"visible"});
+    assert.equal(await page.locator("#liveMembershipOffer").isVisible(),true,"nonmember sees subscription offer");
+    assert.equal(await page.locator("#liveMembershipManage").isVisible(),false,"nonmember cannot manage subscription");
+   }else{
+    assert.equal(await page.locator("#liveMembershipControls").isVisible(),false,"membership remains hidden until v2 contract approval");
+   }
    if(paid){
     await button.click();
     await page.waitForFunction(()=>document.querySelector("#status")?.textContent==="Your lesson is ready.");
@@ -102,11 +111,10 @@ try{
  }
 
  // Test the released membership UI with isolated mock auth and API responses.
- const memberHtml=fs.readFileSync(path.join(root,"members.html"),"utf8");
- assert.ok(memberHtml.includes("const MEMBERSHIP_UI_RELEASE_APPROVED = true;"));
+ assert.ok(memberHtml.includes("const MEMBERSHIP_UI_RELEASE_APPROVED = false;"));
  // Capture only the final navigation; retain all real URL validation.
  assert.equal(memberHtml.split("location.assign(destination.href);").length,2);
- const simulatedRelease=memberHtml.replace("location.assign(destination.href);","window.__verifiedMembershipDestination=destination.href;");
+ const simulatedRelease=memberHtml.replace("const MEMBERSHIP_UI_RELEASE_APPROVED = false;","const MEMBERSHIP_UI_RELEASE_APPROVED = true;").replace("location.assign(destination.href);","window.__verifiedMembershipDestination=destination.href;");
  for(const width of [390,1280])for(const membership of [false,true]){
   const context=await browser.newContext({viewport:{width,height:850}});
   let requests=[],hostile=true;
@@ -144,7 +152,7 @@ try{
   await button.click();
   await page.waitForFunction(()=>document.querySelector("#liveMembershipMessage").textContent.includes("Unexpected payment destination"));
   assert.equal(requests.length,1);
-  if(!membership)assert.deepEqual(requests[0],{terms_accepted:true,recurring_billing_consent:true,cancellation_acknowledgement:true,immediate_supply_requested:true,terms_version:"membership-2026-11-24-v1"});
+  if(!membership)assert.deepEqual(requests[0],{terms_accepted:true,recurring_billing_consent:true,cancellation_acknowledgement:true,immediate_supply_requested:true,terms_version:"membership-2026-12-07-v2"});
   assert.equal(await page.evaluate(()=>window.__verifiedMembershipDestination),undefined);
   hostile=false;
   await button.click();
@@ -160,9 +168,9 @@ try{
   const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
   let requested=0;
   await context.addInitScript(()=>{
-   window.__spoken=[];window.__stops=0;
-   Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{speak(u){window.__spoken.push(u.text);},cancel(){window.__stops++;}}});
-   window.SpeechRecognition=class {start(){this.onstart?.();this.onresult?.({results:[[{transcript:"next step"}]]});this.onend?.();}stop(){}};
+   window.__audioPlays=0;window.__audioPauses=0;window.__stops=0;
+   window.Audio=class {constructor(){this.preload="";this.currentTime=0;}play(){window.__audioPlays++;return Promise.resolve();}pause(){window.__audioPauses++;}};
+   window.SpeechRecognition=class {start(){this.onstart?.();this.onresult?.({results:[[{transcript:"next step"}]]});this.onend?.();}stop(){window.__stops++;}};
   });
   await context.route("**/*",async route=>{
    const req=route.request(),url=new URL(req.url());
@@ -192,11 +200,12 @@ try{
    await page.locator("#previous").click();
    assert.equal(await page.locator("#stepTitle").innerText(),"Audio check");
    await page.locator("#repeat").click();
-   assert.match((await page.evaluate(()=>window.__spoken)).join(" "),/Audio check/);
+   await page.waitForFunction(()=>document.querySelector("#voiceStatus")?.textContent.includes("Playing the approved British George introduction"));
+   assert.ok(await page.evaluate(()=>window.__audioPlays>0));
    await page.locator("#listen").click();
    assert.equal(await page.locator("#stepTitle").innerText(),"Navigation check");
    await page.locator("#stop").click();
-   assert.ok(await page.evaluate(()=>window.__stops>0));
+   assert.ok(await page.evaluate(()=>window.__stops>0&&window.__audioPauses>0));
   }else{
    await page.locator(outcome==="denied"?"#gate":"#errorPanel").waitFor({state:"visible"});
    assert.equal(await page.locator("#app").isVisible(),false);
