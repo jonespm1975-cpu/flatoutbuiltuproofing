@@ -8,7 +8,7 @@ const base='supabase/functions/';
 const user='11111111-1111-4111-8111-111111111111',key='22222222-2222-4222-8222-222222222222';
 const price='price_1UeNy2KeIprRDTKxLWoER0vk',secret='fixture-secret',future=2000000000;
 const origin='https://flatoutbuiltuproofing.co.uk';
-const workerHash=createHash('sha256').update('fixture-worker').digest('hex');
+const workerToken='a'.repeat(64),workerHash=createHash('sha256').update(workerToken).digest('hex');
 const membershipHtml=fs.readFileSync("members.html","utf8");
 const termsHtml=fs.readFileSync("terms.html","utf8");
 const refundsHtml=fs.readFileSync("refunds.html","utf8");
@@ -62,7 +62,7 @@ function setup(name,opts={}){
  }};
  const sandbox={exports:{},require:n=>{if(n.startsWith('npm:stripe'))return {default:Stripe};if(n.startsWith('npm:@supabase'))return {createClient:()=>admin};throw Error('Unexpected module '+n)},Deno:{serve:f=>handler=f,env:{get:k=>env[k]}},Request,Response,Headers,Date,JSON,console,crypto:webcrypto,TextEncoder,Uint8Array,AbortSignal,fetch:async(url,request)=>{assert.equal(url,'https://api.postmarkapp.com/email');call('postmark-mock');if(opts.timeout)throw Error('fixture timeout');const body=JSON.parse(request.body);assert.equal(body.To,job.recipient);return new Response(JSON.stringify({ErrorCode:0,MessageID:'fixture-message',To:opts.mismatch?'wrong@fixture.invalid':job.recipient}),{status:200})}};
  vm.runInNewContext(code,sandbox,{timeout:2000});assert.equal(typeof handler,'function');
- return {calls,writes,request:async(e=event(),extra={})=>{const body=JSON.stringify(e),headers={'origin':origin,'authorization':'Bearer fixture','stripe-signature':createHmac('sha256',secret).update(body).digest('hex'),'x-fobur-worker-key':'fixture-worker',...extra};return handler(new Request('https://fixture.invalid',{method:'POST',headers,body}))}};
+ return {calls,writes,request:async(e=event(),extra={})=>{const body=JSON.stringify(e),headers={'origin':origin,'authorization':'Bearer fixture','stripe-signature':createHmac('sha256',secret).update(body).digest('hex'),'x-fobur-worker-key':workerToken,...extra};return handler(new Request('https://fixture.invalid',{method:'POST',headers,body}))}};
 }
 async function check(name,source,opts,status,validate,e,headers){const h=setup(source,opts);const r=await h.request(e,headers);assert.equal(r.status,status,name+': '+await r.text());validate?.(h);console.log('PASS',name);}
 const unlocked={unlocked:true};
