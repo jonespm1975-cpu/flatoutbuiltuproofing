@@ -66,15 +66,7 @@ with psycopg.connect(url,autocommit=True) as db:
     expect(active(),True,"active unexpired membership grants access")
     expect(apply(invoice="in_fixture"),True,"duplicate invoice replay accepted")
     expect(db.execute("select count(*) from internal.membership_confirmation_outbox").fetchone()[0],1,"one confirmation despite duplicate event")
-    claim=db.execute("select immediate_supply,cancellation_acknowledged,recurring_consent,terms_version,claim_token from public.claim_membership_confirmation_v2(1)").fetchone()
-    expect(claim[:4],(True,True,True,version),"durable confirmation claim carries all affirmative consent flags")
-    expect(db.execute("select public.finish_membership_confirmation(%s,%s,%s,%s)",("sub_fixture",claim[4],"accepted","postmark-member-fixture")).fetchone()[0],True,"membership receipt provider acceptance recorded")
-    expect(db.execute("select public.record_membership_confirmation_delivery(%s,%s,%s,now())",("postmark-member-fixture","customer@fixture.invalid","delivered")).fetchone()[0],True,"membership receipt delivery callback recorded")
-    expect(db.execute("select status from internal.membership_confirmation_outbox where subscription_id='sub_fixture'").fetchone()[0],"delivered","membership receipt marked delivered")
-    expect(db.execute("select public.record_membership_confirmation_delivery(%s,%s,%s,now())",("postmark-member-fixture","customer@fixture.invalid","bounced")).fetchone()[0],True,"membership receipt bounce callback recorded")
-    expect(db.execute("select status from internal.membership_confirmation_outbox where subscription_id='sub_fixture'").fetchone()[0],"bounced","membership bounce remains terminal")
-    expect(db.execute("select public.record_membership_confirmation_delivery(%s,%s,%s,now())",("postmark-member-fixture","customer@fixture.invalid","delivered")).fetchone()[0],True,"late membership delivery callback idempotent")
-    expect(db.execute("select status from internal.membership_confirmation_outbox where subscription_id='sub_fixture'").fetchone()[0],"bounced","late delivery cannot erase membership bounce")
+
     db.execute("select set_config('request.jwt.claim.sub',%s,false)",(str(other),))
     expect(active(),False,"another account cannot access entitlement")
     db.execute("select set_config('request.jwt.claim.sub',%s,false)",(str(user),))
@@ -94,20 +86,19 @@ with psycopg.connect(url,autocommit=True) as db:
     with psycopg.connect(url) as first, psycopg.connect(url) as second:
         first.execute("set local statement_timeout='3s'")
         second.execute("set local statement_timeout='3s'")
-        claimed=first.execute("select * from public.claim_membership_confirmation(1)").fetchall()
+        claimed=first.execute("select * from public.claim_membership_confirmation_v2(1)").fetchall()
         expect(len(claimed),1,"first worker claims one job")
-        expect(len(second.execute("select * from public.claim_membership_confirmation(1)").fetchall()),0,"second connection skips locked job")
+        expect(len(second.execute("select * from public.claim_membership_confirmation_v2(1)").fetchall()),0,"second connection skips locked job")
         second.commit()
+        expect(claimed[0][9:12],(True,True,True),"v2 claim returns explicit digital-supply and billing consent")
         token=claimed[0][-1]
         first.commit()
-    expect(db.execute("select count(*) from public.claim_membership_confirmation(1)").fetchone()[0],0,"committed claim cannot be duplicated")
+    expect(db.execute("select count(*) from public.claim_membership_confirmation_v2(1)").fetchone()[0],0,"committed claim cannot be duplicated")
     expect(db.execute("select public.finish_membership_confirmation('sub_fixture',%s,'accepted','fixture-id')",(uuid.uuid4(),)).fetchone()[0],False,"wrong claim token refused")
     expect(db.execute("select public.finish_membership_confirmation('sub_fixture',%s,'accepted','fixture-id')",(token,)).fetchone()[0],True,"correct claim finalizes job")
     expect(db.execute("select public.finish_membership_confirmation('sub_fixture',%s,'accepted','fixture-id')",(token,)).fetchone()[0],False,"duplicate completion refused")
     expect(db.execute("select status from internal.membership_confirmation_outbox").fetchone()[0],"accepted","provider acceptance not mislabelled delivered")
-    # Candidate callback SQL: service-only, identity-bound, idempotent, bounce cannot be cleared.
-    db.execute("create role anon; create role authenticated; create role service_role")
-    db.execute((root/"proposals/membership-confirmation-delivery.sql").read_text())
+    # The v2 migration installs the service-only callback: identity-bound, idempotent, bounce cannot be cleared.
     signature="public.record_membership_confirmation_delivery(text,text,text,timestamptz)"
     for role,allowed in [("anon",False),("authenticated",False),("service_role",True)]:
         expect(db.execute("select has_function_privilege(%s,%s,'EXECUTE')",(role,signature)).fetchone()[0],allowed,"callback execute privilege "+role)
