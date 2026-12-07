@@ -39,6 +39,9 @@ begin
       and c.reservation_key=k
       and v.approved_at is not null
       and c.version='membership-2026-12-07-v2'
+      and c.immediate_supply is true
+      and c.cancellation_acknowledged is true
+      and c.recurring_consent is true
   ) then
     raise exception 'Verified membership consent missing';
   end if;
@@ -68,3 +71,57 @@ begin
   return true;
 end
 $function$;
+
+-- Claim only v2 membership receipts with all three recorded affirmative choices.
+create or replace function public.claim_membership_confirmation_v2(p_limit integer)
+returns table(
+  subscription_id text,
+  invoice_id text,
+  recipient text,
+  paid_pence integer,
+  currency text,
+  next_payment_at timestamptz,
+  terms_version text,
+  terms_text text,
+  consented_at timestamptz,
+  immediate_supply boolean,
+  cancellation_acknowledged boolean,
+  recurring_consent boolean,
+  claim_token uuid
+)
+language sql
+set search_path to ''
+as $function$
+  with candidates as (
+    select o.subscription_id
+    from internal.membership_confirmation_outbox o
+    join internal.membership_contract_consents c on c.reservation_key=o.reservation_key
+    join internal.membership_contract_versions v on v.version=c.version
+    where o.status='pending'
+      and o.claim_token is null
+      and v.approved_at is not null
+      and c.version='membership-2026-12-07-v2'
+      and c.immediate_supply is true
+      and c.cancellation_acknowledged is true
+      and c.recurring_consent is true
+    order by o.created_at,o.subscription_id
+    limit greatest(0,least(coalesce(p_limit,0),1))
+    for update of o skip locked
+  ), claimed as (
+    update internal.membership_confirmation_outbox o
+    set status='claimed',claim_token=gen_random_uuid(),claimed_at=now()
+    from candidates x
+    where o.subscription_id=x.subscription_id
+    returning o.*
+  )
+  select o.subscription_id,o.invoice_id,o.recipient,o.paid_pence,o.currency,
+         o.next_payment_at,c.version,v.terms_text,c.consented_at,
+         c.immediate_supply,c.cancellation_acknowledged,c.recurring_consent,
+         o.claim_token
+  from claimed o
+  join internal.membership_contract_consents c on c.reservation_key=o.reservation_key
+  join internal.membership_contract_versions v on v.version=c.version;
+$function$;
+
+revoke all on function public.claim_membership_confirmation_v2(integer) from public, anon, authenticated;
+grant execute on function public.claim_membership_confirmation_v2(integer) to service_role;
