@@ -17,7 +17,7 @@ as $function$
 declare
   changed integer;
 begin
-  if p_session_id is null or p_claim_token is null
+  if p_session_id is null or p_claim_token is null or p_outcome is null
      or p_outcome not in ('accepted','review') then
     return false;
   end if;
