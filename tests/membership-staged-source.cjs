@@ -2,23 +2,23 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {createHmac,webcrypto}=require('node:crypto');
 const ts=require('typescript');
-const base='audits/membership-staged-source-2026-11-25/';
+const base='supabase/functions/';
 const user='11111111-1111-4111-8111-111111111111',key='22222222-2222-4222-8222-222222222222';
 const price='price_1UeNy2KeIprRDTKxLWoER0vk',secret='fixture-secret',future=2000000000;
 const origin='https://flatoutbuiltuproofing.co.uk';
 function event(type='invoice.paid'){return {type,livemode:true,created:1795600000,data:{object:type.startsWith('customer.')?{id:'sub_fixture'}:{id:'in_fixture',parent:{subscription_details:{subscription:'sub_fixture'}}}}}}
 function setup(name,opts={}){
- const source=fs.readFileSync(base+name+'.ts','utf8');
+ const source=fs.readFileSync(name==='membership-live-portal'?'audits/membership-staged-source-2026-11-25/'+name+'.ts':base+name+'/index.ts','utf8');
  assert.match(source,/const RELEASE_APPROVED\s*=\s*false/);
  // Only an in-memory fixture copy opens the interlock, never the checked-in source.
  const code=ts.transpileModule(opts.unlocked?source.replace(/const RELEASE_APPROVED\s*=\s*false/,'const RELEASE_APPROVED=true'):source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  let handler, calls=[], writes=[];
  const env={MEMBERSHIP_LIVE_WEBHOOK_SECRET:secret,MEMBERSHIP_LIVE_FULFILMENT_ENABLED:'true',MEMBERSHIP_LIVE_PORTAL_ENABLED:'true',MEMBERSHIP_LIVE_CHECKOUT_ENABLED:'true',MEMBERSHIP_CONFIRMATION_DELIVERY_ENABLED:'true',STRIPE_SECRET_KEY:'sk_live_fixture_only',SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture-service',SUPABASE_ANON_KEY:'fixture-anon',POSTMARK_SERVER_TOKEN:'fixture-token-only',FUTURE_CONFIRMATION_FROM:'training@flatoutbuiltuproofing.co.uk',MEMBERSHIP_CONFIRMATION_WORKER_KEY_SHA256:require('node:crypto').createHash('sha256').update('fixture-worker').digest('hex')};
- const subscription={id:'sub_fixture',livemode:true,status:'active',customer:'cus_fixture',latest_invoice:'in_fixture',cancel_at_period_end:false,metadata:{supabase_user_id:user,membership:'monthly-learning',mode:'live',reservation_key:key,terms_version:'membership-2026-11-24-v1'},items:{data:[{quantity:1,current_period_end:future,price:{id:price,unit_amount:500,currency:'gbp',recurring:{interval:'month',interval_count:1}}}]}};
+ const subscription={id:'sub_fixture',livemode:true,status:'active',customer:'cus_fixture',latest_invoice:'in_fixture',cancel_at_period_end:false,metadata:{supabase_user_id:user,membership:'monthly-learning',mode:'live',reservation_key:key,terms_version:'membership-2026-12-07-v2'},items:{data:[{quantity:1,current_period_end:future,price:{id:price,unit_amount:500,currency:'gbp',recurring:{interval:'month',interval_count:1}}}]}};
  const invoice={id:'in_fixture',livemode:true,status:'paid',currency:'gbp',amount_remaining:0,amount_paid:500,total:500,amount_paid_off_stripe:0,billing_reason:'subscription_create',customer:'cus_fixture',parent:{subscription_details:{subscription:'sub_fixture'}},payments:{has_more:false,data:[{status:'paid',amount_paid:500,currency:'gbp',payment:{type:'payment_intent',payment_intent:'pi_fixture'}}]}};
  const intent={livemode:true,status:'succeeded',currency:'gbp',amount_received:500,customer:'cus_fixture'};
  const config={livemode:true,active:true,features:{subscription_cancel:{enabled:true,mode:'at_period_end'},subscription_update:{enabled:false}}};
- const job={subscription_id:'sub_fixture',invoice_id:'in_fixture',paid_pence:500,currency:'gbp',recipient:'customer@fixture.invalid',terms_text:'Fixture terms. '.repeat(15),terms_version:'membership-2026-11-24-v1',consented_at:'2026-11-24T12:00:00Z',next_payment_at:'2026-12-24T12:00:00Z',claim_token:key};
+ const job={subscription_id:'sub_fixture',invoice_id:'in_fixture',paid_pence:500,currency:'gbp',recipient:'customer@fixture.invalid',terms_text:'Fixture terms. '.repeat(15),terms_version:'membership-2026-12-07-v2',consented_at:'2026-11-24T12:00:00Z',next_payment_at:'2026-12-24T12:00:00Z',claim_token:key};
  opts.modify?.({subscription,invoice,intent,config,job,env});
  const call=(name)=>calls.push(name);
  const chain={select(){return this},eq(){return this},in(){return this},order(){return this},async limit(){return {data:opts.existing===false?[]:[{stripe_customer_id:'cus_fixture',stripe_subscription_id:'sub_fixture'}],error:null}}};
@@ -64,7 +64,7 @@ const write=h=>h.writes.find(x=>x.n==='apply_membership_event_and_confirmation')
  await check('portal refuses wrong owner','membership-live-portal',{...unlocked,modify:({subscription})=>subscription.metadata.supabase_user_id='wrong'},403,h=>assert.ok(!h.calls.includes('portal')));
  await check('checkout requires consent','membership-live-checkout',{...unlocked,existing:false},422,h=>assert.ok(!h.calls.includes('checkout')));
  await check('duplicate existing membership blocked','membership-live-checkout',unlocked,409,h=>assert.ok(!h.calls.includes('checkout')));
- await check('checkout recorded consent then mocked session','membership-live-checkout',{...unlocked,existing:false},200,h=>assert.ok(h.calls.indexOf('record_membership_contract_consent')<h.calls.indexOf('checkout')),{terms_accepted:true,recurring_billing_consent:true,cancellation_acknowledgement:true,immediate_supply_requested:true,terms_version:'membership-2026-11-24-v1'});
+ await check('checkout recorded consent then mocked session','membership-live-checkout',{...unlocked,existing:false},200,h=>assert.ok(h.calls.indexOf('record_membership_contract_consent')<h.calls.indexOf('checkout')),{terms_accepted:true,recurring_billing_consent:true,cancellation_acknowledgement:true,immediate_supply_requested:true,terms_version:'membership-2026-12-07-v2'});
  await check('worker missing authorization','membership-confirmation-worker',unlocked,401,h=>assert.equal(h.calls.length,0),event(),{'x-fobur-worker-key':'wrong'});
  await check('empty queue no send','membership-confirmation-worker',{...unlocked,empty:true},200,h=>assert.ok(!h.calls.includes('postmark-mock')));
  await check('worker records provider acceptance','membership-confirmation-worker',unlocked,200,h=>assert.equal(h.writes.find(x=>x.n==='finish_membership_confirmation').p.p_outcome,'accepted'));
