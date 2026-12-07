@@ -14,7 +14,7 @@ other=uuid.UUID("22222222-2222-4222-8222-222222222222")
 reservation=uuid.UUID("33333333-3333-4333-8333-333333333333")
 price="price_1UeNy2KeIprRDTKxLWoER0vk"
 expiry=datetime.now(timezone.utc)+timedelta(days=30)
-version="membership-2026-11-24-v1"
+version="membership-2026-12-07-v2"
 def expect(actual,wanted,label):
     assert actual==wanted, f"{label}: {actual!r} != {wanted!r}"
     print("PASS",label,flush=True)
@@ -39,10 +39,20 @@ with psycopg.connect(url,autocommit=True) as db:
       provider_message_id text unique,completed_at timestamptz,created_at timestamptz default now());
     """)
     db.execute((root/"audits/membership-staged-source-2026-11-25/database-functions.sql").read_text())
+    db.execute((root/"supabase/migrations/20261207223000_membership_contract_v2_explicit_supply_consent.sql").read_text())
     db.execute("insert into internal.live_membership_checkout_reservations values (%s,%s)",(user,reservation))
-    db.execute("insert into internal.membership_contract_versions values (%s,now(),'Synthetic fixture terms')",(version,))
+    # The new contract is deliberately unapproved in the migration. A v2 consent
+    # cannot grant membership until the owner approves that exact version.
     db.execute("insert into internal.membership_contract_consents values (%s,%s,%s,now())",(reservation,user,version))
     db.execute("select set_config('request.jwt.claim.sub',%s,false)",(str(user),))
+    try:
+        db.execute("select public.apply_membership_event_and_confirmation(%s,%s,%s)",
+            (Jsonb(row),"in_fixture","customer@fixture.invalid"))
+        raise AssertionError("unapproved v2 contract unexpectedly accepted")
+    except psycopg.errors.RaiseException as error:
+        assert "Verified membership consent missing" in str(error), str(error)
+        print("PASS unapproved v2 terms block membership fulfilment",flush=True)
+    db.execute("update internal.membership_contract_versions set approved_at=now() where version=%s",(version,))
     active=lambda:db.execute("select public.has_active_membership()").fetchone()[0]
     expect(active(),False,"no subscription has no access")
     row=dict(user_id=str(user),reservation_key=str(reservation),stripe_subscription_id="sub_fixture",
