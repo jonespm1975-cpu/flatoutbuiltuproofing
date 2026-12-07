@@ -1,0 +1,44 @@
+name: Postmark receipt SQL regression
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261207210500_reconcile_postmark_course_receipt_state.sql'
+      - 'supabase/tests/postmark-purchase-confirmation-rollback.sql'
+      - 'tests/postmark-receipt-disposable-*'
+      - '.github/workflows/postmark-receipt-sql-fixtures.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261207210500_reconcile_postmark_course_receipt_state.sql'
+      - 'supabase/tests/postmark-purchase-confirmation-rollback.sql'
+      - 'tests/postmark-receipt-disposable-*'
+      - '.github/workflows/postmark-receipt-sql-fixtures.yml'
+jobs:
+  disposable-postmark-receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable_receipts_do_not_reuse
+          POSTGRES_DB: disposable_receipts
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d disposable_receipts"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:disposable_receipts_do_not_reuse@localhost:5432/disposable_receipts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated PostgreSQL driver
+        run: python -m pip install 'psycopg[binary]==3.2.3'
+      - name: Test receipt migration and rollback regression in disposable PostgreSQL
+        run: python tests/postmark-receipt-disposable-db.py
+      - name: Scope
+        run: echo "Disposable synthetic PostgreSQL only; no production Supabase, Stripe or Postmark access."
