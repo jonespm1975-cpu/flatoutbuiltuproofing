@@ -50,7 +50,7 @@ function setup(name,opts={}){
  }
  const admin={auth:{getUser:async()=>({data:{user:opts.noUser?null:{id:user}},error:null}),admin:{getUserById:async()=>({data:{user:{id:user,email:'customer@fixture.invalid',email_confirmed_at:'2026-11-24'}},error:null})}},from:()=>chain,rpc:async(n,p)=>{call(n);writes.push({n,p});
   if(n==='verify_membership_live_risk_binding')return {data:true,error:null};
-   if(n==='consume_membership_confirmation_scheduler_token')return {data:'dispatch',error:null};
+   if(n==='consume_membership_scheduler_token')return {data:'dispatch',error:null};
    if(n==='apply_membership_event_and_confirmation')return {data:!opts.dbError,error:opts.dbError?{code:'fixture'}:null};
   if(n==='claim_membership_confirmation')return {data:opts.empty?[]:[job],error:null};
   if(n==='finish_membership_confirmation')return {data:!opts.finishError,error:null};
