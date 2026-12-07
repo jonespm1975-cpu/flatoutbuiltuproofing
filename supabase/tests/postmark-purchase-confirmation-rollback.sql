@@ -39,5 +39,5 @@ begin
  if not exists(select 1 from internal.live_purchase_email_outbox where stripe_checkout_session_id=sid2 and status='failed' and lease_token is null and lease_until is null) then raise exception 'legacy outbox failure was not reconciled'; end if;
 end;
 end $test$;
-select 'passed enqueue, claim, provider acceptance reconciliation, duplicate finish, delivery replay, terminal bounce' as test;
+select 'passed enqueue, claim, provider acceptance reconciliation, duplicate finish, delivery replay, terminal bounce, manual-review reconciliation' as test;
 rollback;
