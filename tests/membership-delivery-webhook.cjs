@@ -1,7 +1,7 @@
 // Offline verification of the proposed callback routing; no provider requests.
 const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm'), ts=require('typescript');
 const {webcrypto}=require('node:crypto');
-const source=fs.readFileSync('proposals/membership-confirmation-delivery-webhook.ts','utf8');
+const source=fs.readFileSync('supabase/functions/future-confirmation-delivery-webhook/index.ts','utf8');
 const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function fixture(options={}){
  let handler;const calls=[];
