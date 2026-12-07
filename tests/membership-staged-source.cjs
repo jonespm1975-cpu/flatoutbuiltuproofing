@@ -50,6 +50,7 @@ function setup(name,opts={}){
  }
  const admin={auth:{getUser:async()=>({data:{user:opts.noUser?null:{id:user}},error:null}),admin:{getUserById:async()=>({data:{user:{id:user,email:'customer@fixture.invalid',email_confirmed_at:'2026-11-24'}},error:null})}},from:()=>chain,rpc:async(n,p)=>{call(n);writes.push({n,p});
   if(n==='verify_membership_live_risk_binding')return {data:true,error:null};
+   if(n==='consume_membership_confirmation_scheduler_token')return {data:'dispatch',error:null};
    if(n==='apply_membership_event_and_confirmation')return {data:!opts.dbError,error:opts.dbError?{code:'fixture'}:null};
   if(n==='claim_membership_confirmation')return {data:opts.empty?[]:[job],error:null};
   if(n==='finish_membership_confirmation')return {data:!opts.finishError,error:null};
@@ -60,7 +61,7 @@ function setup(name,opts={}){
  }};
  const sandbox={exports:{},require:n=>{if(n.startsWith('npm:stripe'))return {default:Stripe};if(n.startsWith('npm:@supabase'))return {createClient:()=>admin};throw Error('Unexpected module '+n)},Deno:{serve:f=>handler=f,env:{get:k=>env[k]}},Request,Response,Headers,Date,JSON,console,crypto:webcrypto,TextEncoder,Uint8Array,AbortSignal,fetch:async(url,request)=>{assert.equal(url,'https://api.postmarkapp.com/email');call('postmark-mock');if(opts.timeout)throw Error('fixture timeout');const body=JSON.parse(request.body);assert.equal(body.To,job.recipient);return new Response(JSON.stringify({ErrorCode:0,MessageID:'fixture-message',To:opts.mismatch?'wrong@fixture.invalid':job.recipient}),{status:200})}};
  vm.runInNewContext(code,sandbox,{timeout:2000});assert.equal(typeof handler,'function');
- return {calls,writes,request:async(e=event(),extra={})=>{const body=JSON.stringify(e),headers={'origin':origin,'authorization':'Bearer fixture','stripe-signature':createHmac('sha256',secret).update(body).digest('hex'),'x-fobur-worker-key':'fixture-worker',...extra};return handler(new Request('https://fixture.invalid',{method:'POST',headers,body}))}};
+ return {calls,writes,request:async(e=event(),extra={})=>{const body=JSON.stringify(e),headers={'origin':origin,'authorization':'Bearer fixture','stripe-signature':createHmac('sha256',secret).update(body).digest('hex'),'x-fobur-worker-key':require('node:crypto').createHash('sha256').update('fixture-worker').digest('hex'),...extra};return handler(new Request('https://fixture.invalid',{method:'POST',headers,body}))}};
 }
 async function check(name,source,opts,status,validate,e,headers){const h=setup(source,opts);const r=await h.request(e,headers);assert.equal(r.status,status,name+': '+await r.text());validate?.(h);console.log('PASS',name);}
 const unlocked={unlocked:true};
