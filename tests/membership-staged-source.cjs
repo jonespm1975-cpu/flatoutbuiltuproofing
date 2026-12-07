@@ -1,4 +1,4 @@
-// Offline execution of archived deployed membership code. Never deploy or use live credentials.
+// Offline execution of staged membership contract v2 Edge Function source. No live credentials or network calls.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {createHmac,webcrypto}=require('node:crypto');
 const ts=require('typescript');
@@ -6,6 +6,18 @@ const base='supabase/functions/';
 const user='11111111-1111-4111-8111-111111111111',key='22222222-2222-4222-8222-222222222222';
 const price='price_1UeNy2KeIprRDTKxLWoER0vk',secret='fixture-secret',future=2000000000;
 const origin='https://flatoutbuiltuproofing.co.uk';
+const membershipHtml=fs.readFileSync("members.html","utf8");
+const termsHtml=fs.readFileSync("terms.html","utf8");
+const refundsHtml=fs.readFileSync("refunds.html","utf8");
+const migrationSql=fs.readFileSync("supabase/migrations/20261207223000_membership_contract_v2_explicit_supply_consent.sql","utf8");
+assert.match(membershipHtml,/I expressly request immediate supply of the digital content now/);
+assert.match(membershipHtml,/I acknowledge that once immediate digital supply begins, I will lose the statutory 14-day right to cancel this digital-content membership/);
+assert.doesNotMatch(membershipHtml,/my stated refund and statutory rights remain unaffected/);
+assert.match(membershipHtml,/terms_version:'membership-2026-12-07-v2'/);
+assert.match(termsHtml,/regulation 37 of the Consumer Contracts Regulations 2013/);
+assert.match(refundsHtml,/voluntary refund promise/);
+assert.match(migrationSql,/membership-2026-12-07-v2/);
+assert.match(migrationSql,/approved_at\)\s*values[\s\S]*?null/);
 function event(type='invoice.paid'){return {type,livemode:true,created:1795600000,data:{object:type.startsWith('customer.')?{id:'sub_fixture'}:{id:'in_fixture',parent:{subscription_details:{subscription:'sub_fixture'}}}}}}
 function setup(name,opts={}){
  const source=fs.readFileSync(name==='membership-live-portal'?'audits/membership-staged-source-2026-11-25/'+name+'.ts':base+name+'/index.ts','utf8');
