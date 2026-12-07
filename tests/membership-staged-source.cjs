@@ -1,5 +1,6 @@
 // Offline execution of staged membership contract v2 Edge Function source. No live credentials or network calls.
 // The v2 terms row remains unapproved until the owner explicitly approves the wording.
+// These fixtures run against local mocks and disposable PostgreSQL only.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {createHmac,webcrypto}=require('node:crypto');
 const ts=require('typescript');
