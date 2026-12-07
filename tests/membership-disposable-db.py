@@ -45,9 +45,14 @@ with psycopg.connect(url,autocommit=True) as db:
     # cannot grant membership until the owner approves that exact version.
     db.execute("insert into internal.membership_contract_consents values (%s,%s,%s,now())",(reservation,user,version))
     db.execute("select set_config('request.jwt.claim.sub',%s,false)",(str(user),))
+    row=dict(user_id=str(user),reservation_key=str(reservation),stripe_subscription_id="sub_fixture",
+        stripe_customer_id="cus_fixture",stripe_price_id=price,status="active",current_period_end=expiry.isoformat(),
+        cancel_at_period_end=False,last_stripe_event_created=100)
+    def apply(changes=None,invoice=None):
+        return db.execute("select public.apply_membership_event_and_confirmation(%s,%s,%s)",
+            (Jsonb({**row,**(changes or {})}),invoice,"customer@fixture.invalid" if invoice else None)).fetchone()[0]
     try:
-        db.execute("select public.apply_membership_event_and_confirmation(%s,%s,%s)",
-            (Jsonb(row),"in_fixture","customer@fixture.invalid"))
+        apply(invoice="in_fixture")
         raise AssertionError("unapproved v2 contract unexpectedly accepted")
     except psycopg.errors.RaiseException as error:
         assert "Verified membership consent missing" in str(error), str(error)
@@ -55,12 +60,6 @@ with psycopg.connect(url,autocommit=True) as db:
     db.execute("update internal.membership_contract_versions set approved_at=now() where version=%s",(version,))
     active=lambda:db.execute("select public.has_active_membership()").fetchone()[0]
     expect(active(),False,"no subscription has no access")
-    row=dict(user_id=str(user),reservation_key=str(reservation),stripe_subscription_id="sub_fixture",
-        stripe_customer_id="cus_fixture",stripe_price_id=price,status="active",current_period_end=expiry.isoformat(),
-        cancel_at_period_end=False,last_stripe_event_created=100)
-    def apply(changes=None,invoice=None):
-        return db.execute("select public.apply_membership_event_and_confirmation(%s,%s,%s)",
-            (Jsonb({**row,**(changes or {})}),invoice,"customer@fixture.invalid" if invoice else None)).fetchone()[0]
     expect(apply(invoice="in_fixture"),True,"first invoice and entitlement written together")
     expect(active(),True,"active unexpired membership grants access")
     expect(apply(invoice="in_fixture"),True,"duplicate invoice replay accepted")
