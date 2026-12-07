@@ -6,6 +6,10 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 const root=process.cwd();
+const membershipHtml=fs.readFileSync(path.join(root,"members.html"),"utf8");
+assert.match(membershipHtml,/I acknowledge that once immediate digital supply begins, I will lose the statutory 14-day right to cancel this digital-content membership/);
+assert.match(membershipHtml,/I expressly request immediate supply of the digital content now/);
+assert.doesNotMatch(membershipHtml,/my stated refund and statutory rights remain unaffected/);
 const server=http.createServer((req,res)=>{
  const p=path.resolve(root,"."+new URL(req.url,"http://localhost").pathname);
  if(!p.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
