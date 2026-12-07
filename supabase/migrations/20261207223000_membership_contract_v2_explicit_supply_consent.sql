@@ -1,0 +1,70 @@
+-- Stage a new Learning Pass contract version with explicit digital-supply consent.
+-- It is intentionally unapproved (approved_at NULL); checkout must remain disabled
+-- until the owner reviews and approves this exact text.
+insert into internal.membership_contract_versions(version,terms_text,approved_at)
+values ('membership-2026-12-07-v2', $terms$Immediate digital supply and cancellation acknowledgement: The Learning Pass supplies digital content. Before checkout, you must separately request immediate supply and acknowledge that, once supply begins, you lose the statutory 14-day right to cancel this digital-content contract under regulation 37 of the Consumer Contracts Regulations 2013. These are separate, unticked choices at checkout. If you do not agree to both, do not complete the membership checkout; contact us to discuss whether delayed supply can be arranged. This statutory acknowledgement does not remove our separate contractual promise to refund the initial £5 if you give notice within 14 days, even if immediate supply has begun or you have used the membership. Your rights concerning faulty or misdescribed content remain unaffected.
+
+Learning Pass — £5 per month, billed immediately and automatically every month until cancelled. UK consumers only. Seller: Paul Jones trading as Flat Out Built-Up Roofing, 52 Bedhampton Way, Leigh Park, Havant, Hampshire, PO9 2DP, United Kingdom. Contact: flatoutbuiltuproofing@gmail.com. Stripe processes payment. No VAT is added while the seller is not VAT registered. The presently verified membership entitlement is the signed-in Voice Learning App for built-up felt roofing. Free resources remain free. Separately purchased courses remain separate; the 24 specialist courses are not included or offered until independently released. Internet, a compatible browser and JavaScript are required; voice features depend on browser/device permissions. Educational content is not a competence certificate. Cancel future renewals through My Learning or email the business; access continues until the end of the paid period. You may request a full refund of your initial £5 within the 14-day cancellation period beginning the day after entering the contract, even if you requested immediate access or used the service. On processing that cooling-off cancellation, membership ends and the initial payment is refunded via the original method within 14 days of notice, without charge. Statutory cancellation, refund and faulty-content rights are not affected. To request cancellation or refund, email the business with account email, subscription reference if known, and a clear request; never send card details. Separately purchased course access is not affected.$terms$, null)
+on conflict (version) do nothing;
+
+create or replace function public.apply_membership_event_and_confirmation(
+  p_payload jsonb,
+  p_first_invoice_id text,
+  p_recipient text
+)
+returns boolean
+language plpgsql
+set search_path to ''
+as $function$
+declare
+  u uuid;
+  k uuid;
+  sid text;
+  current_row public.membership_subscriptions%rowtype;
+begin
+  u:=(p_payload->>'user_id')::uuid;
+  k:=(p_payload->>'reservation_key')::uuid;
+  sid:=p_payload->>'stripe_subscription_id';
+  if u is null or k is null or sid is null then
+    raise exception 'Invalid membership mapping';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text||':membership:live',0));
+
+  if not exists(
+    select 1
+    from internal.membership_contract_consents c
+    join internal.membership_contract_versions v using(version)
+    where c.user_id=u
+      and c.reservation_key=k
+      and v.approved_at is not null
+      and c.version='membership-2026-12-07-v2'
+  ) then
+    raise exception 'Verified membership consent missing';
+  end if;
+
+  perform public.apply_membership_live_event(p_payload);
+
+  if p_first_invoice_id is null then
+    return true;
+  end if;
+
+  select * into current_row
+  from public.membership_subscriptions
+  where stripe_subscription_id=sid
+    and livemode
+    and user_id=u;
+
+  if not found or current_row.status<>'active' or current_row.current_period_end<=now() then
+    raise exception 'First invoice needs reconciliation';
+  end if;
+
+  if not public.enqueue_membership_confirmation(
+    sid,p_first_invoice_id,k,current_row.current_period_end,p_recipient
+  ) then
+    raise exception 'Confirmation enqueue failed';
+  end if;
+
+  return true;
+end
+$function$;
