@@ -54,7 +54,7 @@ Deno.serve(async req=>{
  catch{return response(400,{error:"Malformed event"});}
  if(!event||typeof event!=="object" ||
    !["Delivery","Bounce"].includes(event.RecordType)||
-   !["one-off-course-contract-confirmation","specialist-course-contract-confirmation","fobur-owner-delivery-check","fobur-owner-sandbox-receipt"].includes(event.Tag)||
+   !["one-off-course-contract-confirmation","specialist-course-contract-confirmation","membership-contract-confirmation","fobur-owner-delivery-check","fobur-owner-sandbox-receipt"].includes(event.Tag)||
    event.MessageStream!=="outbound"||
    typeof event.MessageID!=="string"||
    event.MessageID.length<3||event.MessageID.length>255)
@@ -80,12 +80,15 @@ Deno.serve(async req=>{
    const check=await admin.rpc("postmark_owner_check_event",{p_action:event.RecordType,p_nonce:null,p_id:event.MessageID,p_at:new Date(when).toISOString()});
    return check.data===true?response(200,{status:"recorded"}):response(503,{status:"reconciliation_pending"});
  }
- const {data,error}=await admin.rpc("record_future_contract_delivery",{
+ const deliveryArgs={
    p_provider_message_id:event.MessageID,
    p_recipient:recipient,
    p_event:event.RecordType==="Delivery"?"delivered":"bounced",
    p_event_at:new Date(when).toISOString()
- });
+ };
+ const deliveryRpc=event.Tag==="membership-contract-confirmation"
+   ?"record_membership_confirmation_delivery":"record_future_contract_delivery";
+ const {data,error}=await admin.rpc(deliveryRpc,deliveryArgs);
  // A valid provider webhook without a matching accepted message should be
  // retried by the provider (race if the outbound acceptance isn't committed).
  if(error||data!==true)return response(503,{status:"reconciliation_pending"});
