@@ -15,6 +15,9 @@ assert.match(membershipHtml,/I acknowledge that once immediate digital supply be
 assert.doesNotMatch(membershipHtml,/my stated refund and statutory rights remain unaffected/);
 assert.match(membershipHtml,/terms_version:'membership-2026-12-07-v2'/);
 assert.match(termsHtml,/regulation 37 of the Consumer Contracts Regulations 2013/);
+assert.match(membershipHtml,/I expressly request immediate supply of the digital content now/);
+assert.match(membershipHtml,/Immediate digital supply and cancellation acknowledgement:/);
+assert.match(membershipHtml,/membership-2026-12-07-v2/);
 assert.match(refundsHtml,/voluntary refund promise/);
 assert.match(migrationSql,/membership-2026-12-07-v2/);
 assert.match(migrationSql,/approved_at\)\s*values[\s\S]*?null/);
