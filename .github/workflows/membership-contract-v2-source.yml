@@ -1,0 +1,24 @@
+name: Membership contract v2 source fixtures
+on:
+  pull_request:
+    paths:
+      - 'members.html'
+      - 'terms.html'
+      - 'refunds.html'
+      - 'supabase/functions/membership-live-checkout/**'
+      - 'supabase/functions/membership-live-webhook/**'
+      - 'supabase/functions/membership-confirmation-worker/**'
+      - 'supabase/migrations/20261207223000_membership_contract_v2_explicit_supply_consent.sql'
+      - 'tests/membership-staged-source.cjs'
+jobs:
+  membership-v2-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned TypeScript transpiler
+        run: npm install --no-save --ignore-scripts typescript@5.8.3
+      - name: Run isolated source fixtures
+        run: node tests/membership-staged-source.cjs
