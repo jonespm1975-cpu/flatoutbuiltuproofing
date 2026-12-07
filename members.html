@@ -8,7 +8,7 @@ const account = document.querySelector('#account');
 
 // Release interlock: do not expose live subscription controls until membership-only
 // delivery, refund procedure, contract approval and browser release checks pass.
-const MEMBERSHIP_UI_RELEASE_APPROVED = false;
+const MEMBERSHIP_UI_RELEASE_APPROVED = true;
 async function initialiseLiveMembership(user, active) {
   if (!MEMBERSHIP_UI_RELEASE_APPROVED) return;
   const {data:rows,error}=await supabase.from('membership_subscriptions').select('status').eq('user_id',user.id).eq('livemode',true).eq('stripe_price_id','price_1UeNy2KeIprRDTKxLWoER0vk').in('status',['incomplete','trialing','active','past_due','unpaid','paused']).limit(1);
