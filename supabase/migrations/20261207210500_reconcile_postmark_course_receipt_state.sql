@@ -105,3 +105,91 @@ begin
   return true;
 end;
 $function$;
+
+
+-- Keep bounce/delivery callbacks aligned with the customer-facing purchase record.
+create or replace function public.record_future_contract_delivery(
+  p_provider_message_id text,
+  p_recipient text,
+  p_event text,
+  p_event_at timestamp with time zone
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  changed integer;
+  session_id text;
+  final_status text;
+begin
+  if nullif(btrim(p_provider_message_id),'') is null
+     or nullif(btrim(p_recipient),'') is null
+     or p_event not in ('delivered','bounced')
+     or p_event_at is null
+     or p_event_at > clock_timestamp()+interval '2 days'
+     or p_event_at < clock_timestamp()-interval '45 days' then
+    return false;
+  end if;
+
+  update internal.future_contract_confirmation_jobs q
+  set status=case when q.status='bounced' then 'bounced'
+                  when p_event='bounced' then 'bounced' else 'delivered' end,
+      delivered_at=case when p_event='delivered' and q.status<>'bounced'
+                        then coalesce(q.delivered_at,p_event_at)
+                        else q.delivered_at end,
+      updated_at=clock_timestamp()
+  where q.provider_message_id=p_provider_message_id
+    and lower(q.recipient_email)=lower(p_recipient)
+    and q.status in ('accepted','delivered','bounced')
+  returning q.stripe_checkout_session_id,q.status
+  into session_id,final_status;
+
+  get diagnostics changed=row_count;
+  if changed<>1 then
+    return false;
+  end if;
+
+  if final_status='bounced' then
+    update public.purchase_confirmations p
+    set confirmation_email_status='failed',
+        confirmation_email_error='Postmark reported a bounced confirmation email'
+    where p.stripe_checkout_session_id=session_id
+      and p.confirmation_email_status='sent';
+
+    get diagnostics changed=row_count;
+    if changed>1 then
+      raise exception 'More than one purchase confirmation matched the bounced message';
+    end if;
+
+    update internal.live_purchase_email_outbox q
+    set status='failed',
+        last_error='Postmark reported a bounced confirmation email',
+        updated_at=clock_timestamp()
+    where q.stripe_checkout_session_id=session_id
+      and q.provider_message_id=p_provider_message_id
+      and q.status in ('accepted','delivered');
+
+    get diagnostics changed=row_count;
+    if changed>1 then
+      raise exception 'More than one legacy outbox row matched the bounced message';
+    end if;
+  elsif final_status='delivered' then
+    update internal.live_purchase_email_outbox q
+    set status='delivered',
+        last_error=null,
+        updated_at=clock_timestamp()
+    where q.stripe_checkout_session_id=session_id
+      and q.provider_message_id=p_provider_message_id
+      and q.status='accepted';
+
+    get diagnostics changed=row_count;
+    if changed>1 then
+      raise exception 'More than one legacy outbox row matched the delivered message';
+    end if;
+  end if;
+
+  return true;
+end;
+$function$;
