@@ -1,4 +1,5 @@
-// Offline verification of the proposed callback routing; no provider requests.
+// Offline verification of the staged course and membership callback routing; no provider requests.
+// Tests run with a mocked Postmark event and a disposable Supabase RPC stub only.
 const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm'), ts=require('typescript');
 const {webcrypto}=require('node:crypto');
 const source=fs.readFileSync('supabase/functions/future-confirmation-delivery-webhook/index.ts','utf8');
