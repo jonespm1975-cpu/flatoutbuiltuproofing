@@ -36,7 +36,7 @@ function setup(name,opts={}){
  const invoice={id:'in_fixture',livemode:true,status:'paid',currency:'gbp',amount_remaining:0,amount_paid:500,total:500,amount_paid_off_stripe:0,billing_reason:'subscription_create',customer:'cus_fixture',parent:{subscription_details:{subscription:'sub_fixture'}},payments:{has_more:false,data:[{status:'paid',amount_paid:500,currency:'gbp',payment:{type:'payment_intent',payment_intent:'pi_fixture'}}]}};
  const intent={livemode:true,status:'succeeded',currency:'gbp',amount_received:500,customer:'cus_fixture'};
  const config={livemode:true,active:true,features:{subscription_cancel:{enabled:true,mode:'at_period_end'},subscription_update:{enabled:false}}};
- const job={subscription_id:'sub_fixture',invoice_id:'in_fixture',paid_pence:500,currency:'gbp',recipient:'customer@fixture.invalid',terms_text:'Fixture terms. '.repeat(15),terms_version:'membership-2026-12-07-v2',consented_at:'2026-11-24T12:00:00Z',next_payment_at:'2026-12-24T12:00:00Z',claim_token:key};
+ const job={subscription_id:'sub_fixture',invoice_id:'in_fixture',paid_pence:500,currency:'gbp',recipient:'customer@fixture.invalid',terms_text:'Fixture terms. '.repeat(15),terms_version:'membership-2026-12-07-v2',immediate_supply:true,cancellation_acknowledged:true,recurring_consent:true,consented_at:'2026-11-24T12:00:00Z',next_payment_at:'2026-12-24T12:00:00Z',claim_token:key};
  opts.modify?.({subscription,invoice,intent,config,job,env});
  const call=(name)=>calls.push(name);
  const chain={select(){return this},eq(){return this},in(){return this},order(){return this},async limit(){return {data:opts.existing===false?[]:[{stripe_customer_id:'cus_fixture',stripe_subscription_id:'sub_fixture'}],error:null}}};
@@ -53,7 +53,7 @@ function setup(name,opts={}){
   if(n==='verify_membership_live_risk_binding')return {data:true,error:null};
    if(n==='consume_membership_scheduler_token'){const ok=p.p_hash===workerHash;return {data:ok?(p.p_check_only?'check_only':'dispatch'):null,error:ok?null:{code:'invalid_worker_key'}};}
    if(n==='apply_membership_event_and_confirmation')return {data:!opts.dbError,error:opts.dbError?{code:'fixture'}:null};
-  if(n==='claim_membership_confirmation')return {data:opts.empty?[]:[job],error:null};
+  if(n==='claim_membership_confirmation_v2')return {data:opts.empty?[]:[job],error:null};
   if(n==='finish_membership_confirmation')return {data:!opts.finishError,error:null};
   if(n==='reserve_live_membership_checkout')return {data:key,error:null};
   if(n==='inspect_live_membership_checkout')return {data:{reservation_key:key,created_epoch:Math.floor(Date.now()/1000)},error:null};
