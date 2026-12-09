@@ -1,15 +1,19 @@
 -- PREVIEW ONLY — NOT APPLIED TO THE LIVE SUPABASE PROJECT.
--- Proposed isolated marketplace data model. Review with owner before any deployment.
--- All tables are in the non-exposed private schema. No anon/authenticated policies or grants.
+-- Private, additive marketplace model. No existing academy, enquiry, membership,
+-- course, Stripe, Postmark, table, policy or storage bucket is changed.
+-- Customer and worker contact information never belongs in public GitHub files.
+
 create schema if not exists private;
 
 create table if not exists private.marketplace_requests (
   id uuid primary key default gen_random_uuid(),
   request_type text not null check (request_type in ('customer_project','company_workforce')),
-  status text not null default 'new' check (status in ('new','reviewed','open','paused','closed','removed')),
+  status text not null default 'pending_review'
+    check (status in ('pending_review','open','paused','closed','rejected','removed')),
   roofing_discipline text,
   property_type text,
-  outward_postcode_area text not null check (char_length(outward_postcode_area) between 2 and 8),
+  outward_postcode_area text not null
+    check (outward_postcode_area ~ '^[A-Z]{1,2}[0-9][A-Z0-9]?$'),
   description text not null check (char_length(description) between 10 and 1200),
   timescale text,
   company_name text,
@@ -22,28 +26,35 @@ create table if not exists private.marketplace_requests (
   allow_email_contact boolean not null default false,
   allow_phone_contact boolean not null default false,
   consent_recorded_at timestamptz not null default now(),
-  check (request_type <> 'customer_project' or (allow_email_contact and allow_phone_contact and contact_phone is not null)),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (allow_phone_contact is false or contact_phone is not null),
+  check (allow_email_contact or allow_phone_contact),
+  check (request_type <> 'company_workforce' or company_name is not null)
 );
 
 create table if not exists private.marketplace_trade_profiles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete set null,
   display_name text not null check (char_length(display_name) between 2 and 80),
-  main_trade text not null,
-  outward_postcode_area text not null check (char_length(outward_postcode_area) between 2 and 8),
-  availability text not null,
-  experience_and_skills text not null check (char_length(experience_and_skills) between 10 and 1000),
+  main_trade text not null check (char_length(main_trade) between 2 and 80),
+  outward_postcode_area text not null
+    check (outward_postcode_area ~ '^[A-Z]{1,2}[0-9][A-Z0-9]?$'),
+  availability text not null check (char_length(availability) between 2 and 80),
+  experience_and_skills text not null
+    check (char_length(experience_and_skills) between 10 and 1000),
   contact_email text not null,
   contact_phone text,
   allow_email_contact boolean not null default false,
   allow_phone_contact boolean not null default false,
   discoverable boolean not null default false,
-  status text not null default 'pending' check (status in ('pending','approved','paused','rejected')),
+  status text not null default 'pending_review'
+    check (status in ('pending_review','approved','paused','rejected','removed')),
   consent_recorded_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (allow_phone_contact is false or contact_phone is not null),
+  check (allow_email_contact or allow_phone_contact)
 );
 
 create table if not exists private.marketplace_media (
@@ -56,9 +67,21 @@ create table if not exists private.marketplace_media (
 );
 
 create table if not exists private.marketplace_rate_limits (
-  key_hash text primary key,
+  key_hash text primary key check (length(key_hash) = 64),
   window_started_at timestamptz not null,
   request_count integer not null default 1 check (request_count between 1 and 30)
+);
+
+create table if not exists private.marketplace_usage_events (
+  id bigint generated always as identity primary key,
+  event_name text not null check (event_name in (
+    'marketplace_view','job_search','job_post_started','job_post_completed',
+    'workforce_request_started','workforce_request_completed',
+    'trade_profile_started','trade_profile_completed','contact_route_opened'
+  )),
+  section text check (section is null or section in ('jobs','customer','labour','worker','directory')),
+  source_category text check (source_category is null or source_category in ('Search','Social','Referral','Direct','Unknown')),
+  occurred_at timestamptz not null default now()
 );
 
 create index if not exists marketplace_requests_area_status_idx
@@ -69,30 +92,35 @@ create index if not exists marketplace_trade_profiles_discovery_idx
   on private.marketplace_trade_profiles (status, discoverable, outward_postcode_area, availability);
 create index if not exists marketplace_media_request_idx
   on private.marketplace_media (request_id);
+create index if not exists marketplace_usage_events_time_idx
+  on private.marketplace_usage_events (occurred_at desc, event_name);
 
 alter table private.marketplace_requests enable row level security;
 alter table private.marketplace_trade_profiles enable row level security;
 alter table private.marketplace_media enable row level security;
 alter table private.marketplace_rate_limits enable row level security;
+alter table private.marketplace_usage_events enable row level security;
 
--- Explicitly deny browser roles. Server-side intake and owner-only tools use service_role.
+-- Deny direct browser access. Edge Functions use the service_role key server-side only.
 revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to service_role;
 revoke all on all tables in schema private from public, anon, authenticated;
 grant all on private.marketplace_requests, private.marketplace_trade_profiles,
-  private.marketplace_media, private.marketplace_rate_limits to service_role;
+  private.marketplace_media, private.marketplace_rate_limits,
+  private.marketplace_usage_events to service_role;
 
--- Private photo bucket; existing buckets are not changed.
+-- Private photo bucket. No public read/list policy is created.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('marketplace-photos','marketplace-photos',false,5242880,
   array['image/jpeg','image/png','image/webp'])
 on conflict (id) do nothing;
 
--- No Storage object policies are added: browser users cannot list or read these objects.
--- Signed, short-lived uploads/downloads must be issued by the server after consent and validation.
+-- Signed upload / short-lived view URL issuance is deliberately not enabled in this draft.
+-- Browser roles have no Storage object policies for marketplace-photos.
 
--- Atomic rolling-window limiter. Only the server's service_role may execute it.
-create or replace function private.marketplace_consume_rate_limit(
+-- Public-schema RPC name is required for the Supabase REST endpoint, but execute
+-- permission is revoked from all browser roles. Only service_role may use it.
+create or replace function public.marketplace_consume_rate_limit(
   p_key_hash text, p_limit integer default 5, p_window_seconds integer default 600
 ) returns boolean
 language plpgsql
@@ -127,5 +155,10 @@ begin
   return v_count <= p_limit;
 end;
 $$;
-revoke all on function private.marketplace_consume_rate_limit(text, integer, integer) from public, anon, authenticated;
-grant execute on function private.marketplace_consume_rate_limit(text, integer, integer) to service_role;
+revoke all on function public.marketplace_consume_rate_limit(text, integer, integer)
+  from public, anon, authenticated;
+grant execute on function public.marketplace_consume_rate_limit(text, integer, integer)
+  to service_role;
+
+-- This file is a proposed schema only. It must be tested in an isolated environment
+-- and reviewed before any production migration or Edge Function deployment.
