@@ -117,7 +117,7 @@ END;
 $$;
 RESET ROLE;
 
-DO $
+DO $$
 BEGIN
  IF NOT EXISTS (SELECT 1 FROM public.roofing_marketplace_usage_events
    WHERE event_name='job_search' AND section='jobs' AND source_category='Search') THEN
@@ -140,10 +140,10 @@ BEGIN
    RAISE EXCEPTION 'aggregate activity table contains personal or content fields';
  END IF;
 END;
-$;
+$$;
 
 -- The database refuses full postal addresses and requires outward districts only.
-DO $
+DO $$
 BEGIN
  BEGIN
    INSERT INTO public.roofing_marketplace_listings (
@@ -155,7 +155,7 @@ BEGIN
  EXCEPTION WHEN check_violation THEN NULL;
  END;
 END;
-$;
+$$;
 
 -- Contact-method constraints: a listing must have at least one permitted route
 -- and the corresponding contact value must exist.
