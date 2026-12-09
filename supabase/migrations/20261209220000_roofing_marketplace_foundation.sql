@@ -31,6 +31,36 @@ alter table public.roofing_marketplace_listings
   alter column contact_name drop not null,
   alter column contact_email drop not null;
 
+-- Return only records whose seven-day private-data retention window has elapsed.
+-- Invoker-only and executable solely by the server-side service role.
+create index if not exists roofing_marketplace_retention_due
+  on public.roofing_marketplace_listings ((coalesce(retention_started_at, expires_at)))
+  where private_data_purged_at is null;
+
+create or replace function public.marketplace_retention_candidates(
+  p_cutoff timestamptz,
+  p_limit integer default 500
+) returns table (
+  id uuid,
+  photo_paths text[],
+  retention_started_at timestamptz,
+  expires_at timestamptz
+)
+language sql
+security invoker
+set search_path = ''
+as $
+  select listing.id, listing.photo_paths, listing.retention_started_at, listing.expires_at
+  from public.roofing_marketplace_listings as listing
+  where listing.private_data_purged_at is null
+    and p_cutoff is not null
+    and coalesce(listing.retention_started_at, listing.expires_at) <= p_cutoff
+  order by coalesce(listing.retention_started_at, listing.expires_at) asc, listing.id asc
+  limit least(greatest(coalesce(p_limit, 500), 1), 500);
+$;
+revoke all on function public.marketplace_retention_candidates(timestamptz, integer) from public, anon, authenticated;
+grant execute on function public.marketplace_retention_candidates(timestamptz, integer) to service_role;
+
 create index if not exists roofing_marketplace_public_lookup
   on public.roofing_marketplace_listings (listing_type, status, created_at desc);
 create index if not exists roofing_marketplace_expiry
