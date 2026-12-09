@@ -59,7 +59,9 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: "The submitted form could not be read." });
   }
   if (rawBody.byteLength > MAX_BODY) return json(413, { error: "The submission is too large." });
-  const safeRequest = new Request(req.url, { method: "POST", headers: req.headers, body: rawBody });
+  const safeHeaders = new Headers(req.headers);
+  safeHeaders.delete("content-length");
+  const safeRequest = new Request(req.url, { method: "POST", headers: safeHeaders, body: rawBody });
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
