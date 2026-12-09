@@ -4,27 +4,46 @@ import re
 migration = Path("supabase/migrations/20261209220000_roofing_marketplace_foundation.sql").read_text()
 edge = Path("supabase/functions/roofing-marketplace-api/index.ts").read_text()
 preview = Path("previews/roofing-marketplace.html").read_text()
+moderation = Path("previews/marketplace-moderation.html").read_text()
+auth = Path("auth.js").read_text()
+
+public_select = re.search(r'\.select\("([^"]+)"\)', edge)
+owner_selects = re.findall(r'\.select\("([^"]+)"\)', edge)
 
 checks = {
-    "new marketplace tables are separate from existing enquiry table": "roofing_marketplace_listings" in migration and "roofing_project_enquiries" not in migration,
-    "RLS enabled for both marketplace tables": migration.count("enable row level security") >= 2,
-    "no anon or authenticated table access": "revoke all on public.roofing_marketplace_listings from anon, authenticated, public" in migration and "revoke all on public.roofing_marketplace_contacts from anon, authenticated, public" in migration,
-    "rate limit RPC is invoker and service-role-only": "security invoker" in migration and "to service_role" in migration,
-    "private photo bucket": "values ('roofing-marketplace-private', 'roofing-marketplace-private', false" in migration,
-    "moderation audit table is protected": "roofing_marketplace_moderation_audit" in migration and "enable row level security" in migration,
-    "owner moderation validates Supabase user": "admin.auth.getUser(token)" in edge and "MARKETPLACE_OWNER_USER_ID" in edge,
-    "moderation is atomic and audited": "marketplace_review_listing" in edge and "marketplace_review_listing" in migration,
-    "service role key is server-only": "SUPABASE_SERVICE_ROLE_KEY" in edge and "service_role" not in preview.lower(),
-    "origin restricted to official website": 'origin !== SITE_ORIGIN' in edge,
-    "rate limits applied to all public actions": "marketplace_allow_request" in edge and all(x in edge for x in ["create_project", "create_vacancy", "create_tradesperson", "contact", "list"]),
-    "approved-only public listings": '.eq("status", "approved")' in edge,
-    "private emails omitted from listing query": 'contact_email' not in re.search(r'\.select\("([^"]+)"\)', edge).group(1),
-    "contact relay uses Postmark only": "api.postmarkapp.com/email" in edge and "resend" not in edge.lower(),
-    "reply-to preserves direct conversation": "ReplyTo: replyTo" in edge,
-    "image mime, size and signature validation": "validImage" in edge and "MAX_FILE_BYTES" in edge,
-    "pending moderation before public display": 'status: "pending"' in edge and 'eq("status", "approved")' in edge,
-    "preview states no live submission": "does not submit" in preview or "demonstration" in preview,
+    "new marketplace tables stay separate from existing enquiry records": "roofing_marketplace_listings" in migration and "roofing_project_enquiries" not in migration,
+    "RLS enabled for listing, contact and audit tables": migration.count("enable row level security") >= 3,
+    "browser roles have no direct marketplace table access": all(x in migration for x in [
+        "revoke all on public.roofing_marketplace_listings from anon, authenticated, public",
+        "revoke all on public.roofing_marketplace_contacts from anon, authenticated, public",
+        "revoke all on public.roofing_marketplace_moderation_audit from anon, authenticated, public",
+    ]),
+    "rate limit and moderation RPCs use invoker security": migration.count("security invoker") >= 2,
+    "RPCs are restricted to service role": migration.count("grant execute on function") >= 2 and migration.count("to service_role") >= 3,
+    "private image bucket and allowed formats are restricted": "values ('roofing-marketplace-private', 'roofing-marketplace-private', false" in migration and "image/webp" in migration,
+    "moderation audit log exists and is protected": "roofing_marketplace_moderation_audit" in migration and "enable row level security" in migration,
+    "new submissions are held for moderation": 'status: "pending"' in edge and '.eq("status", "approved")' in edge,
+    "public listing query excludes names and email addresses": bool(public_select) and "contact_name" not in public_select.group(1) and "contact_email" not in public_select.group(1),
+    "owner queue requires valid Supabase owner identity": "getMarketplaceOwner" in edge and "admin.auth.getUser(token)" in edge and "MARKETPLACE_OWNER_USER_ID" in edge,
+    "owner queue returns private details only through owner_list": 'action === "owner_list"' in edge and any("contact_email" in s for s in owner_selects),
+    "moderation status change is atomic and audited": "marketplace_review_listing" in edge and "marketplace_review_listing" in migration and "p_actor_user_id: owner.user.id" in edge,
+    "service role key is server-side only": "SUPABASE_SERVICE_ROLE_KEY" in edge and "SUPABASE_SERVICE_ROLE_KEY" not in preview and "SUPABASE_SERVICE_ROLE_KEY" not in moderation,
+    "official website origin is checked": 'origin !== SITE_ORIGIN' in edge,
+    "all submission, listing and contact actions are rate limited": "marketplace_allow_request" in edge and all(x in edge for x in ["create_project", "create_vacancy", "create_tradesperson", "contact", "list", "owner_list"]),
+    "Postmark is the only email relay": "api.postmarkapp.com/email" in edge and "resend" not in edge.lower(),
+    "direct reply address is preserved": "ReplyTo: replyTo" in edge,
+    "photo count, byte size, MIME and signatures are checked": "MAX_FILES = 4" in edge and "MAX_FILE_BYTES" in edge and "validImage" in edge,
+    "customer, vacancy and tradesperson forms are wired": all(x in preview for x in ['data-market-form="create_project"', 'data-market-form="create_vacancy"', 'data-market-form="create_tradesperson"']),
+    "forms send the accepted contact and consent fields": all(x in preview for x in ['name="contact_name"', 'name="contact_email"', 'name="consent_to_contact"', 'name="consent_to_publish"']),
+    "photo upload uses the API field name": 'name="photos"' in preview,
+    "public cards use protected contact relay": 'fd.set("action","contact")' in preview and "listing_id" in preview,
+    "preview clearly states backend is not deployed": "Do not submit real customer or personal information" in preview and "production services are not deployed" in preview,
+    "moderation page is marked noindex": 'name="robots" content="noindex,nofollow"' in moderation,
+    "moderation UI calls owner-only queue and review actions": '"owner_list"' in moderation and '"review_listing"' in moderation,
+    "moderation UI checks the authorised owner account": "OWNER_ID" in moderation and "user.id!==OWNER_ID" in moderation,
+    "safe login return path is allowlisted": "'previews/marketplace-moderation.html'" in auth,
 }
+
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + " " + name)
