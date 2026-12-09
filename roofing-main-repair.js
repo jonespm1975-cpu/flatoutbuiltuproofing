@@ -215,12 +215,12 @@
     content.innerHTML='<div class="fl-leads-top"><h2 class="fl-leads-brand" id="fl-leads-title-'+i+'"><img src="assets/flat-out-built-up-roofing-logo.svg" alt="Flat Out Built-Up Roofing — Roofing Leads" width="640" height="256"></h2><ul><li>Get Roofing Job Leads</li><li>Connect with Customers</li><li>Opportunities for Our Brands</li><li>Grow Your Roofing Business</li></ul></div><div class="fl-leads-divider" aria-hidden="true">'+pin+'</div>';
     const cta=document.createElement('a');
     cta.className='fl-leads-cta';
-    cta.href='roofing-connect.html?roof='+keys[i]+'#enquiry';
-    cta.setAttribute('aria-label','Access roofing leads');
-    cta.innerHTML='ACCESS LEADS <span aria-hidden="true">▶</span>';
+    cta.href='marketplace-preview.html?roof='+keys[i]+'#marketplace-workspace';
+    cta.setAttribute('aria-label','Open the Flat Out Roofing Marketplace preview');
+    cta.innerHTML='OPEN ROOFING MARKETPLACE <span aria-hidden="true">▶</span>';
     const note=document.createElement('small');
     note.className='fl-leads-note';
-    note.textContent='Owner-reviewed enquiries · referrals subject to availability and consent';
+    note.textContent='Customer jobs · contractor work · company labour · trade availability';
     const pause=document.createElement('button');
     pause.type='button';
     pause.className='fl-sparkle-toggle';
