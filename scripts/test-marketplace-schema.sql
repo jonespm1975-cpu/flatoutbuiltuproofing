@@ -123,7 +123,7 @@ SET contact_name = NULL, contact_email = NULL, contact_phone = NULL,
     consent_to_contact = false, photo_paths = '{}',
     private_data_purged_at = now()
 WHERE headline = 'Disposable roof renewal test';
-DO $
+DO $$
 BEGIN
  IF NOT EXISTS (
    SELECT 1 FROM public.roofing_marketplace_listings
