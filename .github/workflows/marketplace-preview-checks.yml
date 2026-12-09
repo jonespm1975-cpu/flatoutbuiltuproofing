@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - "marketplace-preview.html"
+      - "marketplace-owner.html"
       - "roofing-main-repair.js"
       - "index.html"
       - "supabase/preview/marketplace_schema.sql"
