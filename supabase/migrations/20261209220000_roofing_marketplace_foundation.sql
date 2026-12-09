@@ -111,3 +111,59 @@ on conflict (id) do update set
   public = false,
   file_size_limit = 4194304,
   allowed_mime_types = excluded.allowed_mime_types;
+
+
+create table if not exists public.roofing_marketplace_moderation_audit (
+  id uuid primary key default gen_random_uuid(),
+  listing_id uuid not null references public.roofing_marketplace_listings(id) on delete cascade,
+  actor_user_id uuid not null,
+  previous_status text not null,
+  new_status text not null check (new_status in ('approved','rejected','closed')),
+  created_at timestamptz not null default now()
+);
+create index if not exists roofing_marketplace_moderation_audit_listing
+  on public.roofing_marketplace_moderation_audit (listing_id, created_at desc);
+alter table public.roofing_marketplace_moderation_audit enable row level security;
+revoke all on public.roofing_marketplace_moderation_audit from anon, authenticated, public;
+grant select, insert on public.roofing_marketplace_moderation_audit to service_role;
+
+-- Atomic status change + audit insert; invoker, callable only by service_role.
+create or replace function public.marketplace_review_listing(
+  p_listing_id uuid,
+  p_new_status text,
+  p_actor_user_id uuid
+) returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_previous_status text;
+begin
+  if p_new_status not in ('approved','rejected','closed') or p_actor_user_id is null then
+    return false;
+  end if;
+  select status into v_previous_status
+    from public.roofing_marketplace_listings
+    where id = p_listing_id
+    for update;
+  if v_previous_status is null then
+    return false;
+  end if;
+  if not (
+    (v_previous_status = 'pending' and p_new_status in ('approved','rejected'))
+    or (v_previous_status = 'approved' and p_new_status = 'closed')
+  ) then
+    return false;
+  end if;
+  update public.roofing_marketplace_listings
+    set status = p_new_status, updated_at = now()
+    where id = p_listing_id;
+  insert into public.roofing_marketplace_moderation_audit
+    (listing_id, actor_user_id, previous_status, new_status)
+    values (p_listing_id, p_actor_user_id, v_previous_status, p_new_status);
+  return true;
+end;
+$$;
+revoke all on function public.marketplace_review_listing(uuid, text, uuid) from public, anon, authenticated;
+grant execute on function public.marketplace_review_listing(uuid, text, uuid) to service_role;
