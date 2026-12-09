@@ -60,7 +60,7 @@ create table if not exists public.roofing_marketplace_contacts (
   contact_method text not null check (contact_method in ('email','phone')),
   message text not null check (char_length(message) between 10 and 3000),
   delivery_status text not null default 'pending' check (delivery_status in ('pending','sent','failed','phone_shared')),
-  check ((contact_method = 'email' and sender_email is not null) or (contact_method = 'phone' and sender_phone is not null)),
+  check ((contact_method = 'email' and sender_email is not null) or contact_method = 'phone'),
   created_at timestamptz not null default now()
 );
 
@@ -84,6 +84,7 @@ create table if not exists private.roofing_marketplace_rate_limits (
   window_started_at timestamptz not null,
   hit_count integer not null check (hit_count >= 0)
 );
+alter table private.roofing_marketplace_rate_limits enable row level security;
 revoke all on private.roofing_marketplace_rate_limits from public, anon, authenticated;
 grant select, insert, update, delete on private.roofing_marketplace_rate_limits to service_role;
 
