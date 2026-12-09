@@ -38,7 +38,7 @@ const checks = [
   ["contains no browser-side network submission or analytics beacon", !/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/.test(page)],
   ["does not expose service-role credentials in browser markup", !/SUPABASE_SERVICE_ROLE_KEY|POSTMARK_SERVER_TOKEN|MARKETPLACE_RATE_LIMIT_PEPPER/.test(page)],
   ["routes the existing Leads button to this isolated preview", /marketplace-preview\.html\?roof=/.test(leads)],
-  ["keeps the current homepage artwork markup present", /page-panel/.test(index) && /assets\/flat-out-built-up-roofing-logo\.svg/.test(index)],
+  ["keeps the existing four-page homepage and artwork markup intact", /page-panel/.test(index) && /id="stack"/.test(index) && /data:image\/webp;base64,/.test(index)],
   ["stores marketplace records in a separate private schema", /create schema if not exists private/.test(schema)],
   ["enables RLS on all private marketplace tables", (schema.match(/enable row level security/gi) || []).length >= 5],
   ["revokes private schema and table access from browser roles", /revoke all on schema private from public, anon, authenticated/.test(schema) && /revoke all on all tables in schema private from public, anon, authenticated/.test(schema)],
