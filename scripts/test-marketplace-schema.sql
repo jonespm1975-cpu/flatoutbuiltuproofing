@@ -24,11 +24,17 @@ BEGIN
   IF has_function_privilege('anon','public.marketplace_allow_request(text,integer,integer)','EXECUTE')
      OR has_function_privilege('authenticated','public.marketplace_allow_request(text,integer,integer)','EXECUTE')
      OR has_function_privilege('anon','public.marketplace_review_listing(uuid,text,uuid)','EXECUTE')
-     OR has_function_privilege('authenticated','public.marketplace_review_listing(uuid,text,uuid)','EXECUTE') THEN
+     OR has_function_privilege('authenticated','public.marketplace_review_listing(uuid,text,uuid)','EXECUTE')
+     OR has_function_privilege('anon','public.marketplace_record_contact(uuid,text,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.marketplace_record_contact(uuid,text,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('anon','public.marketplace_purge_listing_private_data(uuid,timestamp with time zone)','EXECUTE')
+     OR has_function_privilege('authenticated','public.marketplace_purge_listing_private_data(uuid,timestamp with time zone)','EXECUTE') THEN
     RAISE EXCEPTION 'browser roles must not execute marketplace RPCs';
   END IF;
   IF NOT has_function_privilege('service_role','public.marketplace_allow_request(text,integer,integer)','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.marketplace_review_listing(uuid,text,uuid)','EXECUTE') THEN
+     OR NOT has_function_privilege('service_role','public.marketplace_review_listing(uuid,text,uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.marketplace_record_contact(uuid,text,text,text,text,text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.marketplace_purge_listing_private_data(uuid,timestamp with time zone)','EXECUTE') THEN
     RAISE EXCEPTION 'service role must execute server-only RPCs';
   END IF;
   SELECT c.relrowsecurity INTO v_rls
@@ -116,13 +122,15 @@ BEGIN
 END;
 $$;
 
--- Retention must be able to erase contact data and revoke contact permission.
-UPDATE public.roofing_marketplace_listings
-SET contact_name = NULL, contact_email = NULL, contact_phone = NULL,
-    allow_email_contact = false, allow_phone_contact = false,
-    consent_to_contact = false, photo_paths = '{}',
-    private_data_purged_at = now()
-WHERE headline = 'Disposable roof renewal test';
+-- Record a real test contact, then prove retention removes it atomically.
+SELECT public.marketplace_record_contact(
+ (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
+ 'Test Enquirer','enquirer@example.com',null,'email','Please contact me about this test roof.'
+);
+SELECT public.marketplace_purge_listing_private_data(
+ (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
+ now() + interval '1 second'
+);
 DO $$
 BEGIN
  IF NOT EXISTS (
@@ -131,6 +139,10 @@ BEGIN
      AND contact_name IS NULL AND contact_email IS NULL AND contact_phone IS NULL
      AND NOT allow_email_contact AND NOT allow_phone_contact
      AND NOT consent_to_contact AND private_data_purged_at IS NOT NULL
+ ) OR EXISTS (
+   SELECT 1 FROM public.roofing_marketplace_contacts c
+   JOIN public.roofing_marketplace_listings l ON l.id=c.listing_id
+   WHERE l.headline='Disposable roof renewal test'
  ) THEN
    RAISE EXCEPTION 'retention scrub did not remove contact data and contact permission';
  END IF;
