@@ -335,9 +335,11 @@ Deno.serve(async (req: Request) => {
   const availability = clean(form.get("availability"), 80);
   const skills = clean(form.get("skills"), 600).split(",").map((v) => v.trim()).filter(Boolean).slice(0, 12);
   const consentContact = allowEmailContact || allowPhoneContact;
+  const consentProcess = form.get("consent_to_process") === "true";
+  const consentAccuracy = form.get("consent_to_accuracy") === "true";
   const consentPublish = form.get("consent_to_publish") === "true";
   if (headline.length < 5 || category.length < 2 || !validArea(area) || description.length < 10 ||
-      contactName.length < 2 || !consentContact || !consentPublish ||
+      contactName.length < 2 || !consentContact || !consentProcess || !consentAccuracy || !consentPublish ||
       (allowEmailContact && !emailOk(contactEmail)) || (allowPhoneContact && !phoneOk(contactPhone)))
     return json(400, { error: "Complete the required fields and choose at least one valid contact method." });
   if (listingType === "project" && propertyType.length < 2) return json(400, { error: "Choose the project type." });
@@ -362,7 +364,8 @@ Deno.serve(async (req: Request) => {
       people_type: listingType === "vacancy" ? peopleType : null,
       headcount: listingType === "vacancy" ? headcount : null,
       duration: listingType === "vacancy" ? duration : null,
-      consent_to_contact: true, consent_to_publish: true, status: "pending",
+      consent_to_contact: true, consent_to_process: true, consent_to_accuracy: true,
+      consent_to_publish: true, status: "pending",
     }).select("id").single();
   if (listingInsertError || !listing) return json(503, { error: "Your listing could not be saved. Please try again." });
 
