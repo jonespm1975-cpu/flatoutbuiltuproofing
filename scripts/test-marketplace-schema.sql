@@ -51,13 +51,34 @@ $$;
 SET ROLE service_role;
 INSERT INTO public.roofing_marketplace_listings (
  listing_type,headline,category,area,description,contact_name,contact_email,
- contact_phone,allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish,status
+ contact_phone,allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish,
+ property_type,status
 ) VALUES (
  'project','Disposable roof renewal test','Built-up felt','PO7',
  'Fixture only. Disposable test row for listing and moderation checks.',
- 'Test Owner','fixture@example.com','07123456789',true,true,true,true,'pending'
+ 'Test Owner','fixture@example.com','07123456789',true,true,true,true,'Residential','pending'
 );
 SELECT public.marketplace_allow_request(repeat('a',64),5,600);
+INSERT INTO public.roofing_marketplace_listings (
+ listing_type,headline,category,area,description,contact_name,contact_phone,
+ allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish,
+ company_name,people_type,headcount,duration,status
+) VALUES (
+ 'vacancy','Roofing operatives wanted','Skilled roofers','PO7',
+ 'Fixture only. A test phone-only vacancy for database constraints.',
+ 'Fixture Manager','07123456789',false,true,true,true,
+ 'Fixture Roofing Ltd','Skilled roofers','2-3','Several weeks','pending'
+);
+INSERT INTO public.roofing_marketplace_listings (
+ listing_type,headline,category,area,description,contact_name,contact_email,
+ allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish,
+ display_name,status
+) VALUES (
+ 'tradesperson','Experienced roofer available','Built-up roofer','GU34',
+ 'Fixture only. A test email-only tradesperson profile.',
+ 'Fixture Worker','worker@example.com',true,false,true,true,
+ 'Fixture Trade Name','pending'
+);
 INSERT INTO public.roofing_marketplace_usage_events (event_name,section,source_category)
 VALUES ('job_search','jobs','Search');
 SELECT public.marketplace_review_listing(
@@ -96,11 +117,37 @@ BEGIN
    WHERE event_name='job_search' AND section='jobs' AND source_category='Search') THEN
    RAISE EXCEPTION 'service-role aggregate event insert failed';
  END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.roofing_marketplace_listings
+   WHERE listing_type='vacancy' AND allow_phone_contact AND NOT allow_email_contact
+     AND contact_email IS NULL AND contact_phone='07123456789') THEN
+   RAISE EXCEPTION 'phone-only company contact preference was not preserved';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.roofing_marketplace_listings
+   WHERE listing_type='tradesperson' AND allow_email_contact AND NOT allow_phone_contact
+     AND contact_phone IS NULL AND display_name='Fixture Trade Name') THEN
+   RAISE EXCEPTION 'email-only trade profile preference was not preserved';
+ END IF;
+
  IF EXISTS (SELECT 1 FROM information_schema.columns
    WHERE table_schema='public' AND table_name='roofing_marketplace_usage_events'
      AND column_name IN ('ip_address','email','phone','contact_name','message','description','photo_path','user_id')) THEN
    RAISE EXCEPTION 'aggregate activity table contains personal or content fields';
  END IF;
+END;
+$;
+
+-- The database refuses full postal addresses and requires outward districts only.
+DO $
+BEGIN
+ BEGIN
+   INSERT INTO public.roofing_marketplace_listings (
+     listing_type,headline,category,area,description,contact_name,contact_email,
+     allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish
+   ) VALUES ('project','Invalid full address','Other','12 Main Street',
+     'A deliberately invalid full address fixture.','Test Owner','bad@example.com',true,false,true,true);
+   RAISE EXCEPTION 'expected a full address to be rejected';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
 END;
 $;
 
