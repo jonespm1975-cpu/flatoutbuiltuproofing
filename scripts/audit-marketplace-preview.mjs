@@ -15,7 +15,7 @@ const inlineScripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 
 assert.equal(new Set(tabNames).size, 5, "Expected five unique marketplace tabs");
 assert.equal(new Set(panelNames).size, 5, "Expected five unique marketplace panels");
-assert.deepEqual([...new Set(tabNames)], ["jobs", "contractors", "customer", "labour", "worker"]);
+assert.deepEqual([...new Set(tabNames)], ["jobs", "customer", "contractors", "labour", "worker"]);
 assert.deepEqual([...new Set(panelNames)], ["jobs", "contractors", "customer", "labour", "worker"]);
 assert.equal(inlineScripts.length, 1, "Expected one controlled inline preview script");
 new Script(inlineScripts[0][1], { filename: "marketplace-preview.inline.js" });
