@@ -34,6 +34,8 @@ checks = {
     "seven-day retention timestamps terminal moderation states": "retention_started_at" in migration and "private_data_purged_at" in migration and "p_new_status in ('rejected','closed')" in migration,
     "retention worker requires its private secret and applies a seven-day cutoff": 'action === "purge_retained_data"' in edge and 'MARKETPLACE_RETENTION_SECRET' in edge and '7 * 24 * 60 * 60 * 1000' in edge,
     "retention worker deletes private photos and contact messages before scrubbing contact details": edge.indexOf('.storage.from(BUCKET).remove(paths)') < edge.indexOf('contact_name: null, contact_email: null') and 'roofing_marketplace_contacts")' in edge,
+    "retention worker processes oldest expiry dates first": '.order("expires_at", { ascending: true }).limit(500)' in edge,
+    "retention worker does not mark records purged when private photo deletion fails": "if (storageError) { skipped++; continue; }" in edge,
     "retention worker never accepts public contact details as listing output": 'contact_name: null, contact_email: null, photo_paths: []' in edge,
     "all submission, listing and contact actions are rate limited": "marketplace_allow_request" in edge and all(x in edge for x in ["create_project", "create_vacancy", "create_tradesperson", "contact", "list", "owner_list"]),
     "Postmark is the only email relay": "api.postmarkapp.com/email" in edge and "resend" not in edge.lower(),
