@@ -27,7 +27,7 @@ create table if not exists public.roofing_marketplace_listings (
   headcount text,
   duration text,
   photo_paths text[] not null default '{}',
-  consent_to_contact boolean not null default false check (consent_to_contact),
+  consent_to_contact boolean not null default false,
   consent_to_process boolean not null default false check (consent_to_process),
   consent_to_accuracy boolean not null default false check (consent_to_accuracy),
   consent_to_publish boolean not null default false check (consent_to_publish),
