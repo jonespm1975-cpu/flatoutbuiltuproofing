@@ -19,8 +19,8 @@ Status: implementation source is staged on `preview/complete-leads-solution` onl
 - New submissions default to pending and are not published until moderation. The owner queue is a separate server action that returns private contact fields only after Supabase Auth verifies the user against the server-side `MARKETPLACE_OWNER_USER_ID` secret.
 - Owner approve/reject actions call an atomic, audited status-transition RPC. No owner UUID is used as the server-side authority in a public browser request.
 - Photos are stored in a private bucket, with short-lived signed URLs returned only to the owner queue or on approved public listings. Uploads are limited to four JPEG/PNG/WebP images, 4 MB each, with MIME and file-signature checks.
-- Requests have a body-size cap, official-origin check, honeypot and database-backed rate limits.
-- Contact messages are stored privately and relayed through Postmark only when `POSTMARK_SERVER_TOKEN` and `POSTMARK_FROM_EMAIL` are configured as Edge Function secrets. The sender address is set as Reply-To, so listing owners can reply directly. No Resend integration is present.
+- Requests have a body-size cap, official-origin check, honeypot and database-backed rate limits. Per-IP limits use the client IP supplied by Supabase hosted ingress (`cf-connecting-ip`) only; untrusted proxy-header fallbacks are rejected. This does not require a separate Cloudflare account or configuration.
+- Contact messages are stored privately and relayed through Postmark only when `POSTMARK_SERVER_TOKEN` and `POSTMARK_FROM_EMAIL` are configured as Edge Function secrets. The sender address is set as Reply-To, so listing owners can reply directly. Provider requests time out after eight seconds; provider/network failure is recorded as failed without losing the enquiry. No Resend integration is present.
 - If Postmark is not configured, the endpoint reports that the message is recorded but not delivered.
 
 ## Remaining before any live launch
@@ -29,7 +29,7 @@ Status: implementation source is staged on `preview/complete-leads-solution` onl
 2. Configure the guest-intake Edge Function's gateway JWT verification appropriately. Guest submission requires gateway verification to be disabled for this function; the function itself validates a real Supabase JWT for the owner-only queue and moderation actions. This is a security-sensitive setting and must be reviewed.
 3. Configure `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM_EMAIL` and `MARKETPLACE_OWNER_USER_ID` as Supabase Edge Function secrets. Confirm the Postmark sender and outbound stream are verified. Never paste secrets into GitHub or chat.
 4. Deploy only to an approved test environment first, then verify guest submission, image upload, spam/rate limiting, owner queue, approve/reject audit, approved listing visibility, direct email, Reply-To and unauthorised access denial.
-5. Decide and implement a documented retention/deletion schedule for contact details and photos. The 60-day listing expiry hides expired listings but does not delete stored personal data.
+5. **Owner decision still required:** approve a documented retention/deletion period for private contact details and photos. The 60-day listing expiry hides expired listings but does not delete stored personal data; no automatic purge is enabled until the retention period is approved.
 6. Review privacy notice, consent wording, moderation standards, terms and marketplace liability.
 7. Complete iPhone and desktop testing, then obtain explicit approval before merging to `main` or publishing.
 
