@@ -107,10 +107,7 @@ grant execute on function public.marketplace_allow_request(text, integer, intege
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('roofing-marketplace-private', 'roofing-marketplace-private', false, 4194304,
         array['image/jpeg','image/png','image/webp'])
-on conflict (id) do update set
-  public = false,
-  file_size_limit = 4194304,
-  allowed_mime_types = excluded.allowed_mime_types;
+on conflict (id) do nothing;
 
 
 create table if not exists public.roofing_marketplace_moderation_audit (
