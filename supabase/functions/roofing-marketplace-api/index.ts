@@ -45,7 +45,7 @@ async function sendPostmark(to: string, replyTo: string, subject: string, textBo
   });
   return { configured: true, sent: response.ok };
 }
-async function getMarketplaceOwner(req: Request, admin: ReturnType<typeof createClient>) {
+async function getMarketplaceOwner(req: Request, admin: { auth: { getUser: (token: string) => Promise<{ data: { user: { id: string } | null }; error: unknown }> } }) {
   const bearer = req.headers.get("authorization") || "";
   const token = bearer.startsWith("Bearer ") ? bearer.slice(7).trim() : "";
   const ownerId = Deno.env.get("MARKETPLACE_OWNER_USER_ID") || "";
