@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import { getMarketplacePhotoPaths, isMarketplaceRetentionEligible, isMarketplaceRetentionSecretValid, MARKETPLACE_RETENTION_WINDOW_MS } from "./retention.ts";
 
 const SITE_ORIGIN = "https://flatoutbuiltuproofing.co.uk";
 const BUCKET = "roofing-marketplace-private";
@@ -86,11 +87,6 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return json(503, { error: "Marketplace service is not configured." });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  // Supabase's hosted Edge gateway supplies cf-connecting-ip. Do not fall back to
-  // x-real-ip or x-forwarded-for: caller-supplied proxy headers can be spoofed.
-  // This uses Supabase managed ingress; it does not require a customer Cloudflare account.
-  const ip = req.headers.get("cf-connecting-ip") || "";
-  if (!ip) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
   let form: FormData;
   let action = "";
   try {
@@ -114,27 +110,22 @@ Deno.serve(async (req: Request) => {
   if (action === "purge_retained_data") {
     const expected = Deno.env.get("MARKETPLACE_RETENTION_SECRET") || "";
     const supplied = req.headers.get("x-marketplace-retention-secret") || "";
-    let mismatch = expected.length === supplied.length ? 0 : 1;
-    const width = Math.max(expected.length, supplied.length);
-    for (let i = 0; i < width; i++) mismatch |= (expected.charCodeAt(i) || 0) ^ (supplied.charCodeAt(i) || 0);
-    if (!expected || mismatch !== 0) return json(401, { error: "Retention worker authentication failed." });
+    if (!isMarketplaceRetentionSecretValid(expected, supplied)) {
+      return json(401, { error: "Retention worker authentication failed." });
+    }
 
-    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const { data: candidates, error: candidateError } = await admin.from("roofing_marketplace_listings")
-      .select("id,photo_paths,retention_started_at,expires_at")
-      .is("private_data_purged_at", null).order("expires_at", { ascending: true }).limit(500);
+    const cutoff = new Date(Date.now() - MARKETPLACE_RETENTION_WINDOW_MS).toISOString();
+    const { data: candidates, error: candidateError } = await admin.rpc("marketplace_retention_candidates", {
+      p_cutoff: cutoff, p_limit: 500,
+    });
     if (candidateError) return json(503, { error: "Retention candidates could not be checked." });
 
     let purged = 0;
     let skipped = 0;
     for (const item of candidates ?? []) {
-      const retentionStart = item.retention_started_at
-        ? Date.parse(item.retention_started_at)
-        : Date.parse(item.expires_at);
-      if (!Number.isFinite(retentionStart) || retentionStart > cutoff) continue;
+      if (!isMarketplaceRetentionEligible(item.retention_started_at, item.expires_at)) continue;
 
-      const paths = (item.photo_paths ?? []).filter((path: unknown) =>
-        typeof path === "string" && path.startsWith(item.id + "/"));
+      const paths = getMarketplacePhotoPaths(item.id, item.photo_paths ?? []);
       if (paths.length) {
         const { error: storageError } = await admin.storage.from(BUCKET).remove(paths);
         if (storageError) { skipped++; continue; }
@@ -152,6 +143,12 @@ Deno.serve(async (req: Request) => {
     }
     return json(200, { processed: purged, skipped, policy_days: 7 });
   }
+
+  // All public browser actions require the trusted client IP supplied by Supabase's
+  // managed ingress. The secret-authenticated Cron worker is handled above.
+  // Do not use spoofable x-real-ip or x-forwarded-for fallbacks.
+  const ip = req.headers.get("cf-connecting-ip") || "";
+  if (!ip) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
 
   const rateKey = await sha256(action + ":" + ip);
   const limits: Record<string, [number, number]> = {
