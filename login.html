@@ -113,6 +113,20 @@
     const password = document.getElementById("password");
     const signOutBtn = document.getElementById("signOutBtn");
     const params = new URLSearchParams(location.search);
+    const nextStorageKey = "flatout.authNext";
+    function getNextAfterRecovery() {
+      const fallback = safeNext(params.get("next"));
+      try {
+        const saved = JSON.parse(localStorage.getItem(nextStorageKey) || "null");
+        localStorage.removeItem(nextStorageKey);
+        if (saved && Number(saved.expiresAt) > Date.now()) {
+          return safeNext(saved.path);
+        }
+      } catch {
+        // Storage may be unavailable in private browsing; fall back to the safe URL parameter.
+      }
+      return fallback;
+    }
     let recoveryMode = false;
     async function refreshSession() {
       if (!supabase) return;
@@ -185,7 +199,7 @@
           password.value = "";
           heading.textContent = "Customer Login";
           submitBtn.textContent = "Log In";
-          location.replace("members.html");
+          location.replace(getNextAfterRecovery());
         } else if (signup) {
           const { error } = await supabase.auth.signUp({
             email,
@@ -224,9 +238,22 @@
       }
       resetBtn.disabled = true;
       try {
+        // Keep only an allow-listed page path locally; do not add query parameters to
+        // redirectTo, which must match the Supabase project's configured redirect URLs.
+        try {
+          localStorage.setItem(nextStorageKey, JSON.stringify({
+            path: safeNext(params.get("next")),
+            expiresAt: Date.now() + 30 * 60 * 1000
+          }));
+        } catch {
+          // Password reset must still work if browser storage is unavailable.
+        }
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: "https://flatoutbuiltuproofing.co.uk/login.html"
         });
+        if (error) {
+          try { localStorage.removeItem(nextStorageKey); } catch {}
+        }
         // Do not reveal whether an address has an account.
         notify(error ? "Could not request a reset right now. Please try again later." :
           "If this account exists, check your email for reset instructions.");
