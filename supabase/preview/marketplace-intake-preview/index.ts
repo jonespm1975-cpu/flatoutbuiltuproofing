@@ -29,14 +29,15 @@ Deno.serve(async (req) => {
     const area = String(payload.area ?? "").trim().toUpperCase();
     const description = String(payload.description ?? payload.skills ?? "").trim();
     const type = payload.type;
-    if (!["customer_project", "company_workforce"].includes(type) ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    if (!["customer_project", "company_workforce", "trade_profile"].includes(type) ||
+        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
         !/^[A-Z]{1,2}[0-9][A-Z0-9]?$/.test(area) ||
-        description.length < 10 || description.length > 1200 ||
-        payload.allowEmail !== true) {
+        (type !== "trade_profile" && (description.length < 10 || description.length > 1200)) ||
+        payload.allowEmail !== true ||
+        (type === "customer_project" && (payload.allowPhone !== true || String(payload.phone ?? "").trim().length < 7)) ||
+        (type === "trade_profile" && payload.discoverable !== true)) {
       return reply({ error: "Please check the required fields and contact consent." }, 400, headers);
     }
-
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const pepper = Deno.env.get("MARKETPLACE_RATE_LIMIT_PEPPER");
