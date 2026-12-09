@@ -288,7 +288,7 @@ Deno.serve(async (req: Request) => {
       "Hello " + listing.contact_name + ",\n\n" + senderName + " has contacted you about your Flat Out Roofing Marketplace listing: " + listing.headline + ".\n\n" + message + "\n\nYou can reply directly to this email to contact " + senderName + ".",
     );
     if (mail.sent) await admin.from("roofing_marketplace_contacts").update({ delivery_status: "sent" }).eq("id", contactId);
-    else if (mail.configured) await admin.from("roofing_marketplace_contacts").update({ delivery_status: "failed" }).eq("id", contact.id);
+    else if (mail.configured) await admin.from("roofing_marketplace_contacts").update({ delivery_status: "failed" }).eq("id", contactId);
     return json(202, {
       accepted: true, contact_method: "email",
       delivery: mail.sent ? "sent" : mail.configured ? "failed" : "not_configured",
