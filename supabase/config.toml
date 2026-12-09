@@ -1,0 +1,5 @@
+# Guest intake is allowed only for this isolated marketplace API.
+# The handler authenticates owner moderation with Supabase Auth and the scheduled
+# retention action with MARKETPLACE_RETENTION_SECRET. Other functions keep defaults.
+[functions.roofing-marketplace-api]
+verify_jwt = false
