@@ -24,13 +24,14 @@ Status: source and migration staged on `preview/complete-leads-solution` only. N
 ## Remaining before any live launch
 
 1. Review and approve the SQL migration before applying it to the existing Supabase Free project.
-2. Confirm the Postmark sender address and message stream are verified and configured as Edge Function secrets. Do not paste secrets into GitHub or chat.
-3. Add an owner-only moderation screen and verify approval/rejection access with the real owner session; ordinary authenticated and anonymous sessions must fail.
-4. Connect the preview forms to the Edge Function only after the migration and function are deployed to a safe test environment.
-5. Run real tests: guest customer submission, image upload, spam/rate-limit rejection, owner moderation, approved listing visibility, direct contact email delivery, reply-to behaviour, and unauthorised access denial.
-6. Decide and implement a documented retention/deletion schedule for contact details and uploaded photographs. The 60-day listing expiry currently hides expired listings but does not automatically delete the stored personal data.
-7. Review customer copy, privacy notice, consent wording, moderation standards, terms and marketplace liability before launch.
-8. Complete iPhone and desktop testing, then obtain explicit approval before merging to `main` or publishing.
+2. Configure the public intake function with gateway JWT verification disabled only because it must accept guest submissions; the function applies origin checks, request caps, honeypot and database-backed rate limits, and validates a real Supabase JWT itself for the owner-only moderation action. This configuration must be reviewed before deployment.
+3. Confirm the Postmark sender address and message stream are verified and configured as Edge Function secrets. Configure `MARKETPLACE_OWNER_USER_ID` as a server-side Edge Function secret. Do not paste secrets into GitHub or chat.
+4. Build the owner-only moderation screen and verify approval/rejection access with the real owner session; ordinary authenticated and anonymous sessions must fail.
+5. Connect the preview forms to the Edge Function only after the migration and function are deployed to a safe test environment.
+6. Run real tests: guest customer submission, image upload, spam/rate-limit rejection, owner moderation, approved listing visibility, direct contact email delivery, reply-to behaviour, and unauthorised access denial.
+7. Decide and implement a documented retention/deletion schedule for contact details and uploaded photographs. The 60-day listing expiry currently hides expired listings but does not automatically delete the stored personal data.
+8. Review customer copy, privacy notice, consent wording, moderation standards, terms and marketplace liability before launch.
+9. Complete iPhone and desktop testing, then obtain explicit approval before merging to `main` or publishing.
 
 ## Deployment boundary
 
