@@ -49,7 +49,7 @@ create or replace function public.marketplace_retention_candidates(
 language sql
 security invoker
 set search_path = ''
-as $
+as $retention$
   select listing.id, listing.photo_paths, listing.retention_started_at, listing.expires_at
   from public.roofing_marketplace_listings as listing
   where listing.private_data_purged_at is null
@@ -57,7 +57,7 @@ as $
     and coalesce(listing.retention_started_at, listing.expires_at) <= p_cutoff
   order by coalesce(listing.retention_started_at, listing.expires_at) asc, listing.id asc
   limit least(greatest(coalesce(p_limit, 500), 1), 500);
-$;
+$retention$;
 revoke all on function public.marketplace_retention_candidates(timestamptz, integer) from public, anon, authenticated;
 grant execute on function public.marketplace_retention_candidates(timestamptz, integer) to service_role;
 
