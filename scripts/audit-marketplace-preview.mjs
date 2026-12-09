@@ -85,7 +85,7 @@ const checks = [
   ["owner moderation actions require a server-issued bearer session", /Authorization":"Bearer "\+session\.access_token/.test(ownerPage) && /api\("owner_list"\)/.test(ownerPage) && /api\("review_listing"/.test(ownerPage)],
   ["does not hardcode the owner user ID in browser code", !/MARKETPLACE_OWNER_USER_ID|87fca075-224a-4379-bafb-3a01e41890f4/.test(ownerPage)],
   ["provides approve and reject controls in owner moderation", /review\(item\.id,"approved"/.test(ownerPage) && /review\(item\.id,"rejected"/.test(ownerPage)],
-  ["retention purge does not depend on a browser ingress IP header", edge.indexOf('if (action === "purge_retained_data")') < edge.indexOf('const ip = req.headers.get("cf-connecting-ip")') && edge.includes("MARKETPLACE_RETENTION_SECRET")],
+  ["retention purge does not depend on a browser ingress IP header", edge.indexOf('if (action === "purge_retained_data")') < edge.indexOf('const ip = (req.headers.get("cf-connecting-ip")') && edge.includes("MARKETPLACE_RETENTION_SECRET")],
   ["retention query selects only records whose seven-day window has elapsed", edge.includes("retention_started_at.lte.") && edge.includes("expires_at.lte.")],
   ["uses a valid UK outward postcode example in the worker form", /placeholder="e\.g\. PO7, GU34 or SO15"/.test(page)],
 ];
