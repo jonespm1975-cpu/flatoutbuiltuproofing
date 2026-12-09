@@ -1,0 +1,22 @@
+name: Roofing marketplace preview safety
+on:
+  push:
+    branches:
+      - preview/complete-leads-solution
+    paths:
+      - "supabase/migrations/20261209220000_roofing_marketplace_foundation.sql"
+      - "supabase/functions/roofing-marketplace-api/index.ts"
+      - "previews/roofing-marketplace.html"
+      - "scripts/check-roofing-marketplace.py"
+      - ".github/workflows/roofing-marketplace-preview.yml"
+permissions:
+  contents: read
+jobs:
+  static-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python scripts/check-roofing-marketplace.py
