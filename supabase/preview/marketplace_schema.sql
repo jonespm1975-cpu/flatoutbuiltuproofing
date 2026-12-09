@@ -22,6 +22,7 @@ create table if not exists private.marketplace_requests (
   allow_email_contact boolean not null default false,
   allow_phone_contact boolean not null default false,
   consent_recorded_at timestamptz not null default now(),
+  check (request_type <> 'customer_project' or (allow_email_contact and allow_phone_contact and contact_phone is not null)),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -89,3 +90,42 @@ on conflict (id) do nothing;
 
 -- No Storage object policies are added: browser users cannot list or read these objects.
 -- Signed, short-lived uploads/downloads must be issued by the server after consent and validation.
+
+-- Atomic rolling-window limiter. Only the server's service_role may execute it.
+create or replace function private.marketplace_consume_rate_limit(
+  p_key_hash text, p_limit integer default 5, p_window_seconds integer default 600
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'not authorised';
+  end if;
+  if p_key_hash is null or length(p_key_hash) <> 64
+     or p_limit < 1 or p_limit > 30
+     or p_window_seconds < 30 or p_window_seconds > 3600 then
+    raise exception 'invalid rate limit arguments';
+  end if;
+  insert into private.marketplace_rate_limits(key_hash, window_started_at, request_count)
+  values (p_key_hash, now(), 1)
+  on conflict (key_hash) do update
+    set request_count = case
+      when private.marketplace_rate_limits.window_started_at <
+        now() - make_interval(secs => p_window_seconds) then 1
+      else private.marketplace_rate_limits.request_count + 1
+    end,
+    window_started_at = case
+      when private.marketplace_rate_limits.window_started_at <
+        now() - make_interval(secs => p_window_seconds) then now()
+      else private.marketplace_rate_limits.window_started_at
+    end
+  returning request_count into v_count;
+  return v_count <= p_limit;
+end;
+$$;
+revoke all on function private.marketplace_consume_rate_limit(text, integer, integer) from public, anon, authenticated;
+grant execute on function private.marketplace_consume_rate_limit(text, integer, integer) to service_role;
