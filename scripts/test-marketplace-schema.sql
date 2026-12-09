@@ -114,7 +114,28 @@ BEGIN
    RAISE EXCEPTION 'terminal moderation state must start the retention clock';
  END IF;
 END;
-$$;
+$;
+
+-- Retention must be able to erase contact data and revoke contact permission.
+UPDATE public.roofing_marketplace_listings
+SET contact_name = NULL, contact_email = NULL, contact_phone = NULL,
+    allow_email_contact = false, allow_phone_contact = false,
+    consent_to_contact = false, photo_paths = '{}',
+    private_data_purged_at = now()
+WHERE headline = 'Disposable roof renewal test';
+DO $
+BEGIN
+ IF NOT EXISTS (
+   SELECT 1 FROM public.roofing_marketplace_listings
+   WHERE headline = 'Disposable roof renewal test'
+     AND contact_name IS NULL AND contact_email IS NULL AND contact_phone IS NULL
+     AND NOT allow_email_contact AND NOT allow_phone_contact
+     AND NOT consent_to_contact AND private_data_purged_at IS NOT NULL
+ ) THEN
+   RAISE EXCEPTION 'retention scrub did not remove contact data and contact permission';
+ END IF;
+END;
+$;
 RESET ROLE;
 
 DO $$
