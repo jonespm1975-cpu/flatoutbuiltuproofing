@@ -158,7 +158,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <span class="kicker">01 / Contractor opportunities</span><h3>Find roofing work</h3>
 <p class="intro">Search example project cards by postcode district and roofing discipline. The live service will show only approved listings and will not expose customer contact details publicly.</p>
 <div class="filters">
-<div class="field"><label for="job-area-filter">Area / outward postcode</label><input id="job-area-filter" type="search" placeholder="e.g. PO, GU or SO" maxlength="8"></div>
+<div class="field"><label for="job-area-filter">Area / outward postcode</label><input id="job-area-filter" type="search" placeholder="e.g. PO7, GU34 or SO15" maxlength="8"></div>
 <div class="field"><label for="job-system-filter">Roofing discipline</label><select id="job-system-filter"><option value="all">All roofing disciplines</option><option value="built-up">Built-Up / flat roofing</option><option value="tile-slate">Tile &amp; slate</option><option value="metal-sheet">Metal &amp; sheet</option><option value="liquid-applied">Liquid applied</option></select></div>
 <button class="btn small" type="button" id="job-filter-clear">Clear filters</button>
 </div>
@@ -218,7 +218,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <div class="form-grid">
 <div class="field full"><label for="company-headline">Vacancy headline</label><input id="company-headline" name="headline" required minlength="5" maxlength="120" placeholder="e.g. Flat roofing operatives required"></div>
 <div class="field"><label for="company-name">Company name</label><input id="company-name" name="company_name" required minlength="2" maxlength="100"></div>
-<div class="field"><label for="company-area">Work location / outward postcode</label><input id="company-area" name="area" required maxlength="8" placeholder="e.g. PO7, GU34 or SO"></div>
+<div class="field"><label for="company-area">Work location / outward postcode</label><input id="company-area" name="area" required maxlength="8" placeholder="e.g. PO7, GU34 or SO15"></div>
 <div class="field"><label for="company-people">People required</label><select id="company-people" name="people_type"><option>Skilled flat roofers</option><option>General roofing operatives</option><option>Roofing gang / team</option><option>Labourers / mates</option><option>Site supervisors / forepersons</option><option>Specialist subcontractors</option><option>Multiple roles</option></select></div>
 <div class="field"><label for="company-headcount">Number of people</label><select id="company-headcount" name="headcount"><option>1</option><option>2–3</option><option>4–6</option><option>7–10</option><option>10+</option></select></div>
 <div class="field"><label for="company-start">Start date</label><select id="company-start" name="timescale"><option>Immediate</option><option>Within 2 weeks</option><option>Within a month</option><option>Future project / ongoing</option></select></div>
@@ -380,9 +380,15 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
     var digits=String(value||"").replace(/\D/g,"");
     return digits.length>=7&&digits.length<=15;
   }
-  function emailOrPhone(emailChecked,phoneChecked,phoneValue,statusId){
+  function validEmail(value){
+    return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(value||"").trim());
+  }
+  function emailOrPhone(emailChecked,phoneChecked,emailValue,phoneValue,statusId){
     if(!emailChecked&&!phoneChecked){
       showStatus(statusId,"Choose at least one permitted contact method.",true);return false;
+    }
+    if(emailChecked&&!validEmail(emailValue)){
+      showStatus(statusId,"Enter a valid email address for the email contact option, or untick that option.",true);return false;
     }
     if(phoneChecked&&!validPhone(phoneValue)){
       showStatus(statusId,"Enter a valid phone number for the phone contact option, or untick that option.",true);return false;
@@ -397,7 +403,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
       if(areaField&&!validArea(document.getElementById(areaField).value)){
         showStatus(statusId,"Enter a UK outward postcode district, for example PO7 or GU34. Do not enter a full address.",true);return;
       }
-      if(consents&&!emailOrPhone(consents.email.checked,consents.phone.checked,consents.phoneValue(),statusId))return;
+      if(consents&&!emailOrPhone(consents.email.checked,consents.phone.checked,consents.emailValue(),consents.phoneValue(),statusId))return;
       if(consents&&consents.extra&&consents.extra.some(function(item){return item&&!item.checked;})){
         showStatus(statusId,"Please confirm the required privacy and accuracy statements.",true);return;
       }
@@ -408,18 +414,21 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
   demoSubmit("customer-form","customer-status",null,{
     email:document.getElementById("customer-email-ok"),
     phone:document.getElementById("customer-phone-ok"),
+    emailValue:function(){return document.getElementById("customer-email").value;},
     phoneValue:function(){return document.getElementById("customer-phone").value;},
-    extra:[document.getElementById("customer-privacy-ok"),document.getElementById("customer-accuracy-ok")]
+    extra:[document.getElementById("customer-publish-ok"),document.getElementById("customer-privacy-ok"),document.getElementById("customer-accuracy-ok")]
   },"customer-area","Your sample customer job post is ready.");
   demoSubmit("company-form","company-status",null,{
     email:document.getElementById("company-email-ok"),
     phone:document.getElementById("company-phone-ok"),
+    emailValue:function(){return document.getElementById("company-email").value;},
     phoneValue:function(){return document.getElementById("company-phone").value;},
-    extra:[document.getElementById("company-authorised"),document.getElementById("company-privacy-ok")]
+    extra:[document.getElementById("company-authorised"),document.getElementById("company-publish-ok"),document.getElementById("company-privacy-ok")]
   },"company-area","Your sample company workforce request is ready.");
   demoSubmit("worker-form","worker-status",null,{
     email:document.getElementById("worker-email-ok"),
     phone:document.getElementById("worker-phone-ok"),
+    emailValue:function(){return document.getElementById("worker-email").value;},
     phoneValue:function(){return document.getElementById("worker-phone").value;},
     extra:[document.getElementById("worker-discoverable"),document.getElementById("worker-accuracy")]
   },"worker-area","Your sample trade availability profile is ready.");
@@ -439,8 +448,8 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
     }
     var validTypes=["image/jpeg","image/png","image/webp"];
     for(var i=0;i<files.length;i++){
-      if(validTypes.indexOf(files[i].type)===-1||files[i].size>5*1024*1024){
-        showStatus("customer-status","Each photo must be JPEG, PNG or WebP and no larger than 5 MB.",true);
+      if(validTypes.indexOf(files[i].type)===-1||files[i].size>4*1024*1024){
+        showStatus("customer-status","Each photo must be JPEG, PNG or WebP and no larger than 4 MB.",true);
         photoInput.value="";clearPhotoPreview();return;
       }
     }
