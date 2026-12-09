@@ -114,7 +114,7 @@ BEGIN
    RAISE EXCEPTION 'terminal moderation state must start the retention clock';
  END IF;
 END;
-$;
+$$;
 
 -- Retention must be able to erase contact data and revoke contact permission.
 UPDATE public.roofing_marketplace_listings
@@ -135,7 +135,7 @@ BEGIN
    RAISE EXCEPTION 'retention scrub did not remove contact data and contact permission';
  END IF;
 END;
-$;
+$$;
 RESET ROLE;
 
 DO $$
