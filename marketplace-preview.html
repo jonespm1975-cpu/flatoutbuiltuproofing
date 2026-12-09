@@ -202,8 +202,8 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <label><input type="checkbox" id="customer-email-ok" name="allow_email_contact" value="true"> Approved contractors may email me about this specific project.</label>
 <label><input type="checkbox" id="customer-phone-ok" name="allow_phone_contact" value="true"> Approved contractors may phone or text me about this specific project.</label>
 <label><input type="checkbox" id="customer-publish-ok" name="consent_to_publish" value="true" required> I agree that the project summary and selected photographs may be shown publicly after review, without my private contact details.</label>
-<label><input type="checkbox" id="customer-privacy-ok" required> I have read the privacy information and agree to my details being used to handle this project request.</label>
-<label><input type="checkbox" id="customer-accuracy-ok" required> I confirm I am entitled to share these project details and photographs.</label>
+<label><input type="checkbox" id="customer-privacy-ok" name="consent_to_process" value="true" required> I have read the privacy information and agree to my details being used to handle this project request.</label>
+<label><input type="checkbox" id="customer-accuracy-ok" name="consent_to_accuracy" value="true" required> I confirm I am entitled to share these project details and photographs.</label>
 </div>
 <input class="honeypot" id="customer-website" name="website_confirm" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="form-actions"><button class="btn" type="submit">Preview my job post</button><button class="btn secondary" type="reset">Clear form</button></div>
@@ -229,11 +229,11 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 </div>
 <div class="field"><label for="company-contact-name">Contact name (private)</label><input id="company-contact-name" name="contact_name" required minlength="2" maxlength="100" autocomplete="name"></div>
 <div class="checkbox-list">
-<label><input type="checkbox" id="company-authorised" required> I am authorised to post this workforce requirement on behalf of the company.</label>
+<label><input type="checkbox" id="company-authorised" name="consent_to_accuracy" value="true" required> I am authorised to post this workforce requirement on behalf of the company.</label>
 <label><input type="checkbox" id="company-email-ok" name="allow_email_contact" value="true"> Available tradespeople may email our business about this requirement.</label>
 <label><input type="checkbox" id="company-phone-ok" name="allow_phone_contact" value="true"> Available tradespeople may phone our business about this requirement.</label>
 <label><input type="checkbox" id="company-publish-ok" name="consent_to_publish" value="true" required> I agree to publish this company vacancy after review.</label>
-<label><input type="checkbox" id="company-privacy-ok" required> I agree to the marketplace privacy and contact rules.</label>
+<label><input type="checkbox" id="company-privacy-ok" name="consent_to_process" value="true" required> I agree to the marketplace privacy and contact rules.</label>
 </div>
 <div class="form-actions"><button class="btn" type="submit">Preview workforce request</button><button class="btn secondary" type="reset">Clear form</button></div>
 <p class="status" id="company-status" role="status" aria-live="polite"></p>
@@ -266,7 +266,8 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <label><input type="checkbox" id="worker-discoverable" name="consent_to_publish" value="true" required> I choose to make this profile discoverable to approved roofing companies.</label>
 <label><input type="checkbox" id="worker-email-ok" name="allow_email_contact" value="true"> Approved companies may email me about suitable work.</label>
 <label><input type="checkbox" id="worker-phone-ok" name="allow_phone_contact" value="true"> Approved companies may phone or text me about suitable work.</label>
-<label><input type="checkbox" id="worker-accuracy" required> I confirm this profile is accurate and agree to the privacy terms.</label>
+<label><input type="checkbox" id="worker-privacy" name="consent_to_process" value="true" required> I have read the privacy information and agree to the use of my details for this work profile.</label>
+<label><input type="checkbox" id="worker-accuracy" name="consent_to_accuracy" value="true" required> I confirm this profile is accurate.</label>
 </div>
 <div class="form-actions"><button class="btn" type="submit">Preview my trade profile</button><button class="btn secondary" type="reset">Clear form</button></div>
 <p class="status" id="worker-status" role="status" aria-live="polite"></p>
