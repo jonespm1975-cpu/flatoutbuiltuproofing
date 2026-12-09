@@ -204,21 +204,15 @@ Deno.serve(async (req: Request) => {
   if (action === "list") {
     const kind = clean(form.get("listing_type"), 24);
     if (!["project", "vacancy", "tradesperson"].includes(kind)) return json(400, { error: "Choose a valid listing type." });
+    // Do not expose uploaded images publicly until EXIF/GPS metadata stripping
+    // has been implemented and verified. Owners can still inspect originals in
+    // the private moderation queue; public listing cards contain no photo URLs.
     const { data, error } = await admin.from("roofing_marketplace_listings")
-      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,display_name,property_type,people_type,headcount,duration,photo_paths,allow_email_contact,allow_phone_contact,created_at")
+      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,display_name,property_type,people_type,headcount,duration,allow_email_contact,allow_phone_contact,created_at")
       .eq("listing_type", kind).eq("status", "approved").gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false }).limit(50);
     if (error) return json(503, { error: "Listings are temporarily unavailable." });
-    const listings = [];
-    for (const item of data ?? []) {
-      const photos = [];
-      for (const path of (item.photo_paths ?? []).slice(0, MAX_FILES)) {
-        const { data: signed } = await admin.storage.from(BUCKET).createSignedUrl(path, 300);
-        if (signed?.signedUrl) photos.push(signed.signedUrl);
-      }
-      listings.push({ ...item, photo_paths: undefined, photos });
-    }
-    return json(200, { listings });
+    return json(200, { listings: data ?? [] });
   }
 
   if (action === "owner_list") {
