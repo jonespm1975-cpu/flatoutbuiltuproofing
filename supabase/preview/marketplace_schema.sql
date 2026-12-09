@@ -48,6 +48,24 @@ alter table public.roofing_marketplace_listings
   alter column contact_name drop not null,
   alter column contact_email drop not null;
 
+-- A fully scrubbed, terminal listing no longer needs a contact route.
+-- Keep the original contact-route requirement for every non-purged listing.
+alter table public.roofing_marketplace_listings
+  drop constraint if exists roofing_marketplace_listings_check;
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.roofing_marketplace_listings'::regclass
+      and conname = 'roofing_marketplace_contact_route_or_purged'
+  ) then
+    alter table public.roofing_marketplace_listings
+      add constraint roofing_marketplace_contact_route_or_purged
+      check (allow_email_contact or allow_phone_contact or private_data_purged_at is not null);
+  end if;
+end;
+$;
+
 create index if not exists roofing_marketplace_public_lookup
   on public.roofing_marketplace_listings (listing_type, status, created_at desc);
 create index if not exists roofing_marketplace_expiry
