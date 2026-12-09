@@ -5,7 +5,7 @@ Status: private preview only. No marketplace schema, function, bucket, secret or
 ## Ten readiness tasks
 
 1. **Production boundary checked (read-only).** The connected Supabase project is healthy. Marketplace tables and the marketplace Edge Function are absent from production. The existing project already has `pg_cron`, `pg_net`, Vault and `pgcrypto` installed. No production changes were made.
-2. **Retention logic isolated.** Seven-day date eligibility, secret comparison and safe photo-path selection are in a dedicated module. Visitor rate-limit keys are HMAC-SHA-256 keyed with the server-side service key, then pruned after 24 hours.
+2. **Retention logic isolated.** Seven-day date eligibility, secret comparison, keyed HMAC-SHA-256 rate-limit fingerprints and safe photo-path selection are in a dedicated module with unit tests. Visitor rate-limit fingerprints use the server-side service key and are pruned after 24 hours.
 3. **Retention edge cases covered.** Deno tests cover the exact seven-day boundary, listings expiring without a moderation timestamp, invalid dates, incorrect/empty secrets, malformed paths and duplicate image paths.
 4. **Cron ingress handled safely.** The retention action authenticates with its private secret before the public-request trusted-IP requirement. Browser actions still fail closed if Supabase ingress does not supply the trusted client IP.
 5. **Due records selected correctly.** A service-role-only invoker RPC filters by `coalesce(retention_started_at, expires_at)` before limiting the batch to 500, so newer active listings cannot crowd out older records due for purge. A separate service-role-only RPC removes temporary rate-limit fingerprints older than 24 hours.
