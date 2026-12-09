@@ -53,6 +53,28 @@ Deno.serve(async (req) => {
     });
     if (rateError || rateOk !== true) return reply({ error: "Please wait before trying again." }, 429, headers);
 
+    if (type === "trade_profile") {
+      const profile = {
+        display_name: String(payload.displayName ?? "").trim().slice(0,80),
+        main_trade: String(payload.mainTrade ?? "").slice(0,80),
+        outward_postcode_area: area,
+        availability: String(payload.availability ?? "").slice(0,80),
+        experience_and_skills: String(payload.skills ?? "").trim().slice(0,1000),
+        contact_email: email,
+        contact_phone: String(payload.phone ?? "").trim().slice(0,30) || null,
+        allow_email_contact: payload.allowEmail === true,
+        allow_phone_contact: payload.allowPhone === true,
+        discoverable: true,
+      };
+      if (profile.display_name.length < 2 || profile.experience_and_skills.length < 10 ||
+          (!profile.allow_email_contact && !profile.allow_phone_contact))
+        return reply({ error: "Please complete your trade profile and choose a contact method." }, 400, headers);
+      const { data, error } = await db.schema("private").from("marketplace_trade_profiles")
+        .insert(profile).select("id").single();
+      if (error || !data?.id) return reply({ error: "Unable to register this profile." }, 500, headers);
+      return reply({ accepted: true, reference: data.id, status: "pending_review" }, 201, headers);
+    }
+
     const record = {
       request_type: type,
       roofing_discipline: String(payload.discipline ?? "").slice(0,80),
