@@ -1,27 +1,50 @@
 name: Roofing marketplace preview safety
+
 on:
   push:
     branches:
       - preview/complete-leads-solution
     paths:
-      - "supabase/migrations/20261209220000_roofing_marketplace_foundation.sql"
-      - "supabase/functions/roofing-marketplace-api/index.ts"
+      - "supabase/**"
       - "previews/roofing-marketplace.html"
       - "previews/complete-leads-solution.html"
       - "previews/marketplace-moderation.html"
+      - "previews/marketplace-backend-implementation.md"
+      - "previews/marketplace-release-runbook.md"
       - "auth.js"
       - "scripts/check-roofing-marketplace.py"
       - ".github/workflows/roofing-marketplace-preview.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/**"
+      - "previews/roofing-marketplace.html"
+      - "previews/complete-leads-solution.html"
+      - "previews/marketplace-moderation.html"
+      - "previews/marketplace-backend-implementation.md"
+      - "previews/marketplace-release-runbook.md"
+      - "auth.js"
+      - "scripts/check-roofing-marketplace.py"
+      - ".github/workflows/roofing-marketplace-preview.yml"
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   static-safety:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
-      - run: deno check --node-modules-dir=auto supabase/functions/roofing-marketplace-api/index.ts
+      - name: Type-check the marketplace Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/roofing-marketplace-api/index.ts
+      - name: Run seven-day retention unit tests
+        run: deno test supabase/functions/roofing-marketplace-api/retention.test.ts
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - run: python scripts/check-roofing-marketplace.py
+      - name: Run marketplace privacy and security checks
+        run: python scripts/check-roofing-marketplace.py
