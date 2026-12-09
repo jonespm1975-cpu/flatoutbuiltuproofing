@@ -26,6 +26,7 @@ new Script(leads, { filename: "roofing-main-repair.js" });
 
 const checks = [
   ["uses the official Flat Out logo", /assets\/flat-out-built-up-roofing-logo\.svg/.test(page)],
+  ["keeps the preview page out of search indexing", /name="robots" content="noindex,nofollow"/.test(page)],
   ["keeps the marketplace in the branded black-and-gold design", /--gold:#d8ad5d/.test(page) && /--bg:#070707/.test(page)],
   ["has five distinct accessible marketplace journeys", /role="tablist"/.test(page) && tabNames.length === 5],
   ["pairs every tab with an existing panel", [...new Set(tabNames)].every((name) => panelNames.includes(name))],
