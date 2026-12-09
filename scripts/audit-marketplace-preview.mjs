@@ -12,6 +12,7 @@ const edge = read("../supabase/preview/marketplace-intake-preview/index.ts");
 const tabNames = [...page.matchAll(/data-tab="([^"]+)"/g)].map((match) => match[1]);
 const panelNames = [...page.matchAll(/id="panel-([^"]+)"/g)].map((match) => match[1]);
 const inlineScripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+const publicListSection = edge.slice(edge.indexOf('if (action === "list")'), edge.indexOf('if (action === "owner_list")'));
 
 assert.equal(new Set(tabNames).size, 5, "Expected five unique marketplace tabs");
 assert.equal(new Set(panelNames).size, 5, "Expected five unique marketplace panels");
@@ -39,25 +40,25 @@ const checks = [
   ["does not expose service-role credentials in browser markup", !/SUPABASE_SERVICE_ROLE_KEY|POSTMARK_SERVER_TOKEN|MARKETPLACE_RATE_LIMIT_PEPPER/.test(page)],
   ["routes the existing Leads button to this isolated preview", /marketplace-preview\.html\?roof=/.test(leads)],
   ["keeps the existing four-page homepage and artwork markup intact", /page-panel/.test(index) && /id="stack"/.test(index) && /data:image\/webp;base64,/.test(index)],
-  ["uses separate marketplace listing, contact and moderation tables", /create table if not exists public\\.roofing_marketplace_listings/.test(schema) && /create table if not exists public\\.roofing_marketplace_contacts/.test(schema) && /create table if not exists public\\.roofing_marketplace_moderation_audit/.test(schema)],
+  ["uses separate marketplace listing, contact and moderation tables", schema.includes("create table if not exists public.roofing_marketplace_listings") && schema.includes("create table if not exists public.roofing_marketplace_contacts") && schema.includes("create table if not exists public.roofing_marketplace_moderation_audit")],
   ["enables RLS on all private marketplace records", (schema.match(/enable row level security/gi) || []).length >= 3],
-  ["revokes browser-role access to private marketplace records", /revoke all on schema private from public, anon, authenticated/.test(schema) && /revoke all on public\\.roofing_marketplace_listings from anon, authenticated, public/.test(schema) && /revoke all on public\\.roofing_marketplace_contacts from anon, authenticated, public/.test(schema)],
-  ["restricts rate-limit and moderation RPC execution to service_role", /grant execute on function public\\.marketplace_allow_request/.test(schema) && /grant execute on function public\\.marketplace_review_listing/.test(schema) && /revoke all on function public\\.marketplace_review_listing/.test(schema)],
-  ["uses a private photo bucket and fails closed on unsafe existing bucket settings", /values \\('roofing-marketplace-private', 'roofing-marketplace-private', false/.test(schema) && /file_size_limit is not null/.test(schema) && /RAISE EXCEPTION 'roofing-marketplace-private bucket/.test(schema)],
-  ["uses a peppered server-side rate key and trusted Supabase ingress IP only", /MARKETPLACE_RATE_LIMIT_PEPPER/.test(edge) && /sha256\\(ratePepper \\+ ":" \\+ action \\+ ":" \\+ ip\\)/.test(edge) && /cf-connecting-ip/.test(edge) && !/x-forwarded-for|x-real-ip/.test(edge)],
-  ["checks the official website origin", /origin && origin !== SITE_ORIGIN/.test(edge) && /Access-Control-Allow-Origin/.test(edge)],
-  ["keeps the Supabase service key inside the Edge Function", /SUPABASE_SERVICE_ROLE_KEY/.test(edge) && !/SUPABASE_SERVICE_ROLE_KEY/.test(page)],
-  ["publishes only approved, unexpired listings without private contact fields", /action === "list"/.test(edge) && /eq\\("status", "approved"\\)/.test(edge) && /gt\\("expires_at"/.test(edge) && !/contact_name|contact_email|contact_phone/.test(edge.match(/if \\(action === "list"\\)[\\s\\S]*?if \\(action === "owner_list"\\)/)?.[0] || "")],
-  ["keeps the private owner queue behind a verified owner JWT and server-side owner ID", /action === "owner_list"/.test(edge) && /admin\\.auth\\.getUser\\(token\\)/.test(edge) && /MARKETPLACE_OWNER_USER_ID/.test(edge)],
-  ["returns customer phone details only after explicit phone-contact permission", /contactMethod === "phone" && \\(!listing\\.allow_phone_contact \\|\\| !listing\\.contact_phone\\)/.test(edge) && /contact_method: "phone", phone: listing\\.contact_phone/.test(edge)],
-  ["sends email contact only when the listing explicitly permits it", /contactMethod === "email" && \\(!listing\\.allow_email_contact \\|\\| !listing\\.contact_email\\)/.test(edge) && /api\\.postmarkapp\\.com\\/email/.test(edge)],
-  ["uses Postmark only and disables open/link tracking", /api\\.postmarkapp\\.com\\/email/.test(edge) && /TrackOpens: false/.test(edge) && /TrackLinks: "None"/.test(edge) && !/resend/i.test(edge)],
-  ["keeps Postmark network requests bounded", /AbortSignal\\.timeout\\(8000\\)/.test(edge)],
-  ["validates photo count, size, MIME and image signatures", /MAX_FILES = 4/.test(edge) && /MAX_FILE_BYTES = 4 \\* 1024 \\* 1024/.test(edge) && /validImage/.test(edge)],
-  ["starts seven-day retention after terminal moderation or expiry", /retention_started_at/.test(schema) && /private_data_purged_at/.test(schema) && /7 \\* 24 \\* 60 \\* 60 \\* 1000/.test(edge)],
-  ["retention requires a server-only secret and removes photos, messages and all contact fields", /MARKETPLACE_RETENTION_SECRET/.test(edge) && /storage\\.from\\(BUCKET\\)\\.remove\\(paths\\)/.test(edge) && /roofing_marketplace_contacts/.test(edge) && /contact_phone: null/.test(edge) && /allow_phone_contact: false/.test(edge)],
-  ["uses atomic moderation status changes with audit records", /marketplace_review_listing/.test(edge) && /marketplace_review_listing/.test(schema) && /roofing_marketplace_moderation_audit/.test(schema)],
-  ["validates email and phone contact choices independently at submission", /allowEmailContact/.test(edge) && /allowPhoneContact/.test(edge) && /phoneOk\\(contactPhone\\)/.test(edge) && /emailOk\\(contactEmail\\)/.test(edge)],
+  ["revokes browser-role access to private marketplace records", schema.includes("revoke all on schema private from public, anon, authenticated") && schema.includes("revoke all on public.roofing_marketplace_listings from anon, authenticated, public") && schema.includes("revoke all on public.roofing_marketplace_contacts from anon, authenticated, public")],
+  ["restricts rate-limit and moderation RPC execution to service_role", schema.includes("grant execute on function public.marketplace_allow_request") && schema.includes("grant execute on function public.marketplace_review_listing") && schema.includes("revoke all on function public.marketplace_review_listing")],
+  ["uses a private photo bucket and fails closed on unsafe existing bucket settings", schema.includes("values ('roofing-marketplace-private', 'roofing-marketplace-private', false") && schema.includes("file_size_limit is not null") && schema.includes("RAISE EXCEPTION 'roofing-marketplace-private bucket")],
+  ["uses a peppered server-side rate key and trusted Supabase ingress IP only", edge.includes("MARKETPLACE_RATE_LIMIT_PEPPER") && edge.includes('sha256(ratePepper + ":" + action + ":" + ip)') && edge.includes("cf-connecting-ip") && !edge.includes("x-forwarded-for") && !edge.includes("x-real-ip")],
+  ["checks the official website origin", edge.includes("origin && origin !== SITE_ORIGIN") && edge.includes("Access-Control-Allow-Origin")],
+  ["keeps the Supabase service key inside the Edge Function", edge.includes("SUPABASE_SERVICE_ROLE_KEY") && !page.includes("SUPABASE_SERVICE_ROLE_KEY")],
+  ["publishes only approved, unexpired listings without private contact fields", publicListSection.includes('.eq("status", "approved")') && publicListSection.includes('.gt("expires_at"') && !/contact_name|contact_email|contact_phone/.test(publicListSection)],
+  ["keeps the private owner queue behind a verified owner JWT and server-side owner ID", edge.includes('action === "owner_list"') && edge.includes("admin.auth.getUser(token)") && edge.includes("MARKETPLACE_OWNER_USER_ID")],
+  ["returns customer phone details only after explicit phone-contact permission", edge.includes('contactMethod === "phone" && (!listing.allow_phone_contact || !listing.contact_phone)') && edge.includes('contact_method: "phone", phone: listing.contact_phone')],
+  ["sends email contact only when the listing explicitly permits it", edge.includes('contactMethod === "email" && (!listing.allow_email_contact || !listing.contact_email)') && edge.includes("api.postmarkapp.com/email")],
+  ["uses Postmark only and disables open/link tracking", edge.includes("api.postmarkapp.com/email") && edge.includes("TrackOpens: false") && edge.includes('TrackLinks: "None"') && !edge.toLowerCase().includes("resend")],
+  ["keeps Postmark network requests bounded", edge.includes("AbortSignal.timeout(8000)")],
+  ["validates photo count, size, MIME and image signatures", edge.includes("MAX_FILES = 4") && edge.includes("MAX_FILE_BYTES = 4 * 1024 * 1024") && edge.includes("validImage")],
+  ["starts seven-day retention after terminal moderation or expiry", schema.includes("retention_started_at") && schema.includes("private_data_purged_at") && edge.includes("7 * 24 * 60 * 60 * 1000")],
+  ["retention requires a server-only secret and removes photos, messages and all contact fields", edge.includes("MARKETPLACE_RETENTION_SECRET") && edge.includes("admin.storage.from(BUCKET).remove(paths)") && edge.includes('from("roofing_marketplace_contacts")') && edge.includes("contact_phone: null") && edge.includes("allow_phone_contact: false")],
+  ["uses atomic moderation status changes with audit records", edge.includes("marketplace_review_listing") && schema.includes("marketplace_review_listing") && schema.includes("roofing_marketplace_moderation_audit")],
+  ["validates email and phone contact choices independently at submission", edge.includes("allowEmailContact") && edge.includes("allowPhoneContact") && edge.includes("phoneOk(contactPhone)") && edge.includes("emailOk(contactEmail)")],
   ["does not change existing academy enquiry, trade-profile or partner records", !/roofing_project_enquiries|community_trade_profiles|roofing_partner_registrations/.test(schema)],
 ];
 
