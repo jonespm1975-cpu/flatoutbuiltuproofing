@@ -41,6 +41,7 @@ checks = {
     "retention candidate RPC selects only records past the seven-day deadline": "marketplace_retention_candidates" in migration and "coalesce(listing.retention_started_at, listing.expires_at) <= p_cutoff" in migration,
     "rate-limit fingerprints use keyed HMAC rather than a plain IP hash": "export async function marketplaceHmacSha256(secret: string, value: string)" in retention and 'marketplaceHmacSha256(serviceKey, action + ":" + ip)' in edge and '"HMAC"' in retention,
     "rate-limit fingerprint cleanup is service-role-only and indexed": "marketplace_prune_rate_limits" in migration and "roofing_marketplace_rate_limits_expiry" in migration and "to service_role" in migration,
+    "rate-limit cleanup index and RPC are created after the private rate-limit table": migration.find("create table if not exists private.roofing_marketplace_rate_limits") < migration.find("create index if not exists roofing_marketplace_rate_limits_expiry") < migration.find("create or replace function public.marketplace_prune_rate_limits"),
     "retention worker prunes fingerprints older than 24 hours": 'admin.rpc("marketplace_prune_rate_limits"' in edge and "MARKETPLACE_RATE_LIMIT_RETENTION_MS" in edge,
     "public forms disclose the shorter anti-abuse fingerprint retention": preview.count("scheduled for deletion after 24 hours") >= 3,
     "retention candidate RPC is invoker-only and service-role-only": "security invoker" in migration and "marketplace_retention_candidates(timestamptz, integer)" in migration and "to service_role" in migration,
