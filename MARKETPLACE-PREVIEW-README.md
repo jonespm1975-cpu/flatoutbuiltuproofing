@@ -50,12 +50,16 @@ A green run proves only that the staged source and disposable fixture passed tho
 - that owner authentication, moderation, contact routing and retention work end to end;
 - or that the legal/privacy wording is sufficient for a public marketplace.
 
+### Hosted client-IP verification gate
+
+The candidate rate limiter reads only `cf-connecting-ip` and deliberately fails closed unless `MARKETPLACE_TRUSTED_IP_HEADER_VERIFIED=true`. Supabase's log-field reference lists this header among captured API Gateway request headers, but log capture by itself does not establish that caller-supplied values are overwritten before reaching Edge Function code. Before setting the flag in an isolated project, deploy a temporary echo probe, call it with a deliberately forged `CF-Connecting-IP` header, and confirm the function sees the actual caller address rather than the forged value. Remove the probe after testing. If the forged value survives, do not enable this candidate rate limiter or launch guest submissions until a trustworthy ingress control is available.
+
 ## Required before production release
 
 1. Build and test an isolated Supabase test deployment, without modifying production records or secrets.
 2. Owner-only moderation screen is now staged in `marketplace-owner.html`; verify it against an isolated Supabase deployment. Do not put a fixed owner ID or service credentials in browser code.
 3. Connect the UI to the API only after the isolated backend is verified. Test all three listing types and both contact preferences, including consent mismatches and unauthorised access.
-4. Supabase supplies the reserved `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` values to hosted Edge Functions; do not try to create or override those reserved secrets. After owner review, configure only the custom secrets directly in the isolated Supabase project: `MARKETPLACE_RATE_LIMIT_PEPPER`, `MARKETPLACE_OWNER_USER_ID`, `MARKETPLACE_RETENTION_SECRET`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM_EMAIL`, and optionally `POSTMARK_MESSAGE_STREAM`. Never put secrets in GitHub or chat.
+4. Supabase supplies the reserved `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` values to hosted Edge Functions; do not try to create or override those reserved secrets. After owner review, configure only the custom secrets directly in the isolated Supabase project: `MARKETPLACE_RATE_LIMIT_PEPPER`, `MARKETPLACE_OWNER_USER_ID`, `MARKETPLACE_RETENTION_SECRET`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM_EMAIL`, and optionally `POSTMARK_MESSAGE_STREAM`. Also set `MARKETPLACE_TRUSTED_IP_HEADER_VERIFIED=true` only after the isolated hosted ingress spoof-test below passes; otherwise leave it unset so public requests fail closed. Never put secrets in GitHub or chat.
 5. Verify the Postmark sender/domain and authorise a controlled test delivery. No email should be sent before that authorisation.
 6. Set up and test the seven-day retention schedule with a secret held in the server environment, plus deletion and backup/retention policy review.
 7. Complete spam/abuse, photo content validation, cross-account and race-condition testing; verify retention can scrub contact fields and revoke contact permission; privacy notice, marketplace terms and UK legal review; and iPhone/desktop end-to-end QA.
