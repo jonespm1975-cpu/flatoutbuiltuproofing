@@ -193,7 +193,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <div class="field"><label for="customer-area">UK postcode area / district</label><input id="customer-area" name="area" required maxlength="8" placeholder="e.g. PO7 or GU34" autocomplete="postal-code"></div>
 <div class="field"><label for="customer-timescale">When is the work needed?</label><select id="customer-timescale" name="timescale"><option>As soon as possible</option><option>Within 4 weeks</option><option>1–3 months</option><option>Planning / tender stage</option></select></div>
 <div class="field full"><label for="customer-description">Short description of the work</label><textarea id="customer-description" name="description" required minlength="10" maxlength="1200" placeholder="Describe the roof, the work needed and any useful access or timing information. Do not include your full address or sensitive details."></textarea></div>
-<div class="field full"><label for="customer-photos">Roof photographs (optional)</label><input id="customer-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="small-note">Preview limits: up to 4 images, JPEG / PNG / WebP, 5 MB per image. The live version will use private storage; this preview does not upload anything.</span><div class="photo-grid" id="customer-photo-preview" aria-live="polite"></div></div>
+<div class="field full"><label for="customer-photos">Roof photographs (optional)</label><input id="customer-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="small-note">Preview limits: up to 4 images, JPEG / PNG / WebP, 4 MB per image. The live version will use private storage; this preview does not upload anything.</span><div class="photo-grid" id="customer-photo-preview" aria-live="polite"></div></div>
 <div class="field"><label for="customer-contact-name">Your name (private)</label><input id="customer-contact-name" name="contact_name" required minlength="2" maxlength="100" autocomplete="name"></div>
 <div class="field"><label for="customer-email">Contact email</label><input id="customer-email" name="contact_email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email"></div>
 <div class="field"><label for="customer-phone">Contact phone (optional)</label><input id="customer-phone" name="contact_phone" type="tel" maxlength="30" placeholder="Your preferred number" autocomplete="tel"></div>
@@ -381,7 +381,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
     return digits.length>=7&&digits.length<=15;
   }
   function validEmail(value){
-    return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(value||"").trim());
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value||"").trim());
   }
   function emailOrPhone(emailChecked,phoneChecked,emailValue,phoneValue,statusId){
     if(!emailChecked&&!phoneChecked){
