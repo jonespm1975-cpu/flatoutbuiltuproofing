@@ -92,8 +92,6 @@ Deno.serve(async (req: Request) => {
   // Supabase's hosted Edge gateway supplies cf-connecting-ip. Do not fall back to
   // x-real-ip or x-forwarded-for: caller-supplied proxy headers can be spoofed.
   // This uses Supabase managed ingress; it does not require a customer Cloudflare account.
-  const ip = req.headers.get("cf-connecting-ip") || "";
-  if (!ip) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
   let form: FormData;
   let action = "";
   try {
@@ -125,7 +123,9 @@ Deno.serve(async (req: Request) => {
     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const { data: candidates, error: candidateError } = await admin.from("roofing_marketplace_listings")
       .select("id,photo_paths,retention_started_at,expires_at")
-      .is("private_data_purged_at", null).order("expires_at", { ascending: true }).limit(500);
+      .is("private_data_purged_at", null)
+      .or("retention_started_at.lte." + new Date(cutoff).toISOString() + ",and(retention_started_at.is.null,expires_at.lte." + new Date(cutoff).toISOString() + ")")
+      .order("expires_at", { ascending: true }).limit(500);
     if (candidateError) return json(503, { error: "Retention candidates could not be checked." });
 
     let purged = 0;
@@ -157,6 +157,10 @@ Deno.serve(async (req: Request) => {
     return json(200, { processed: purged, skipped, policy_days: 7 });
   }
 
+  // User-facing actions are rate-limited using trusted Supabase ingress IP.
+  // Scheduled retention authenticates with its own secret, not a browser IP header.
+  const ip = req.headers.get("cf-connecting-ip") || "";
+  if (!ip) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
   const ratePepper = Deno.env.get("MARKETPLACE_RATE_LIMIT_PEPPER") || "";
   if (!ratePepper) return json(503, { error: "Traffic protection is not configured." });
   const rateKey = await sha256(ratePepper + ":" + action + ":" + ip);
