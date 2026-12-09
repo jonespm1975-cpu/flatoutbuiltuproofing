@@ -35,7 +35,7 @@ The source below is a candidate implementation held under `supabase/preview/`. I
 - Submissions accept outward postcode districts only; no full street address is requested or stored.
 - Photos are intended for a private bucket, up to four images of JPEG/PNG/WebP, no more than 4 MB each. The candidate validates MIME and file signatures, and public views use short-lived signed links.
 - Owner moderation requires a verified Supabase user token and a server-side configured owner user ID. Status changes and audit records use one database function.
-- Closed, rejected or expired listings enter a seven-day retention window. The candidate retention action removes attached photos and contact messages and scrubs private contact fields. A secured scheduled invocation and actual purge test remain to be configured.
+- Closed, rejected or expired listings enter a seven-day retention window. Contact creation and the database retention scrub now lock the same listing row: a contact is either recorded before cleanup and removed by it, or rejected after the listing closes/is purged. The candidate retention action removes attached photos and atomically deletes contact messages and scrubs private contact fields. A secured scheduled invocation and hosted runtime purge test remain to be configured.
 - Aggregate marketplace insight events are limited to approved event, section and source categories. The event table has no columns for names, email, phone, IP address, message text, job descriptions or photos. The UI is not wired to emit events yet.
 
 ## What automated checks mean
