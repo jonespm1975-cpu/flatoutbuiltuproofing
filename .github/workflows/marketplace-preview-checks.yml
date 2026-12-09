@@ -88,5 +88,7 @@ jobs:
           SQL
       - name: Apply proposed marketplace schema to disposable PostgreSQL
         run: psql -v ON_ERROR_STOP=1 -f supabase/preview/marketplace_schema.sql
+      - name: Reapply proposed marketplace schema to verify migration repeatability
+        run: psql -v ON_ERROR_STOP=1 -f supabase/preview/marketplace_schema.sql
       - name: Verify RLS, browser denial and service-role write path
         run: psql -v ON_ERROR_STOP=1 -f scripts/test-marketplace-schema.sql
