@@ -14,7 +14,9 @@ BEGIN
      OR has_table_privilege('anon','public.roofing_marketplace_contacts','SELECT')
      OR has_table_privilege('authenticated','public.roofing_marketplace_contacts','SELECT')
      OR has_table_privilege('anon','public.roofing_marketplace_moderation_audit','SELECT')
-     OR has_table_privilege('authenticated','public.roofing_marketplace_moderation_audit','SELECT') THEN
+     OR has_table_privilege('authenticated','public.roofing_marketplace_moderation_audit','SELECT')
+     OR has_table_privilege('anon','public.roofing_marketplace_usage_events','SELECT')
+     OR has_table_privilege('authenticated','public.roofing_marketplace_usage_events','SELECT') THEN
     RAISE EXCEPTION 'browser roles must not read private marketplace tables';
   END IF;
   IF has_function_privilege('anon','public.marketplace_allow_request(text,integer,integer)','EXECUTE')
@@ -56,6 +58,8 @@ INSERT INTO public.roofing_marketplace_listings (
  'Test Owner','fixture@example.com','07123456789',true,true,true,true,'pending'
 );
 SELECT public.marketplace_allow_request(repeat('a',64),5,600);
+INSERT INTO public.roofing_marketplace_usage_events (event_name,section,source_category)
+VALUES ('job_search','jobs','Search');
 SELECT public.marketplace_review_listing(
  (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
  'approved','00000000-0000-0000-0000-000000000001'
@@ -85,6 +89,20 @@ BEGIN
 END;
 $$;
 RESET ROLE;
+
+DO $
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM public.roofing_marketplace_usage_events
+   WHERE event_name='job_search' AND section='jobs' AND source_category='Search') THEN
+   RAISE EXCEPTION 'service-role aggregate event insert failed';
+ END IF;
+ IF EXISTS (SELECT 1 FROM information_schema.columns
+   WHERE table_schema='public' AND table_name='roofing_marketplace_usage_events'
+     AND column_name IN ('ip_address','email','phone','contact_name','message','description','photo_path','user_id')) THEN
+   RAISE EXCEPTION 'aggregate activity table contains personal or content fields';
+ END IF;
+END;
+$;
 
 -- Contact-method constraints: a listing must have at least one permitted route
 -- and the corresponding contact value must exist.
