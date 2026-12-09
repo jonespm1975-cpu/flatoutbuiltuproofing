@@ -37,15 +37,21 @@ Before real use, the remaining implementation must add and test:
 4. Private signed photo-upload and short-lived photo-view flows, with server-side file validation; the browser preview only validates and displays local files.
 5. Moderation, reporting, retention/deletion and audit controls, plus privacy notice / terms updates.
 6. Automated tests for RLS denial, unauthorised providers, consent mismatch, rate limits, file validation and cross-user access.
-7. Postmark delivery configuration using the already-approved Postmark service, after sender/domain settings are verified. No other email provider is introduced.\n8. Public approved-listing feeds, consent-aware direct-contact relay, owner moderation, and privacy deletion/retention endpoints; these are not connected in this preview.
+7. Postmark delivery configuration using the already-approved Postmark service, after sender/domain settings are verified. No other email provider is introduced.
+8. Public approved-listing feeds, consent-aware direct-contact relay, owner moderation, and privacy deletion/retention endpoints; these are not connected in this preview.
 
 The staged usage table stores only event name, section, source category and timestamp; it does not store job descriptions, contact details or photographs. It is not recording live events yet. The live site's existing analytics and enquiry systems remain unchanged.
 
-## Automated preview checks\n\nThe `Roofing marketplace preview checks` workflow runs the browser-source/privacy audit, JavaScript syntax checks, Deno type-checking, and a disposable PostgreSQL test of the proposed private schema, RLS and service-role permission boundaries. Passing these checks verifies the isolated preview source and schema fixture only; it does not prove a live Supabase deployment, Postmark delivery, photo upload, direct contact or production security.\n\n## Safety and commercial boundaries
+## Automated preview checks
+
+The `Roofing marketplace preview checks` workflow runs the browser-source/privacy audit, JavaScript syntax checks, Deno type-checking, and a disposable PostgreSQL test of the proposed private schema, RLS and service-role permission boundaries. Passing these checks verifies the isolated preview source and schema fixture only; it does not prove a live Supabase deployment, Postmark delivery, photo upload, direct contact or production security.
+
+## Safety and commercial boundaries
 
 - The existing `roofing_project_enquiries`, `community_trade_profiles` and `roofing_partner_registrations` foundations are not altered by this branch.
 - Existing Stripe, Postmark, membership, course access, authentication, security policies and live website remain unchanged.
-- No lead fee, payment, commission, job contract or automatic endorsement is introduced.\n- This pull request is a commit-ready preview only after its CI checks pass. It is not a production release and must not be merged into the live website until the outstanding live-service, moderation, contact, retention and legal gates have passed.
+- No lead fee, payment, commission, job contract or automatic endorsement is introduced.
+- This pull request is a commit-ready preview only after its CI checks pass. It is not a production release and must not be merged into the live website until the outstanding live-service, moderation, contact, retention and legal gates have passed.
 - Businesses and workers must be approved before direct contact is activated. A directory listing is not proof of insurance, qualifications, right to work or competence.
 - Customer and worker personal data, job photographs and private messages must never be committed to this public repository.
 - No public home or business address is requested or displayed.
