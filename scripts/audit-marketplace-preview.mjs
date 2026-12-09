@@ -30,7 +30,7 @@ const checks = [
   ["uses a roving tab stop for keyboard access", /tab\.tabIndex=active\?0:-1/.test(inlineScripts[0][1])],
   ["keeps guest customer posting explicit", /No account required in the planned customer journey/.test(page)],
   ["provides separate email and phone permission choices", /customer-email-ok/.test(page) && /customer-phone-ok/.test(page) && /worker-email-ok/.test(page) && /worker-phone-ok/.test(page)],
-  ["validates phone contact only when selected", /if\(phoneChecked&&!validPhone\(phoneValue\)\)/.test(inlineScripts[0][1])],
+  ["validates phone contact only when selected", /if\(phoneChecked&&!validPhone\(phoneValue\(\)\)\)/.test(inlineScripts[0][1])],
   ["requests general postcode areas rather than full addresses", /outward postcode/i.test(page) && /Do not enter a full home address/.test(page)],
   ["supports local photo previews with object-URL cleanup", /URL\.createObjectURL/.test(inlineScripts[0][1]) && /URL\.revokeObjectURL/.test(inlineScripts[0][1])],
   ["limits local photo previews to four JPEG, PNG or WebP images up to 5 MB", /files\.length>4/.test(inlineScripts[0][1]) && /5\*1024\*1024/.test(inlineScripts[0][1])],
