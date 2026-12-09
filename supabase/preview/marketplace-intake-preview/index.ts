@@ -146,7 +146,7 @@ Deno.serve(async (req: Request) => {
       if (contactsError) { skipped++; continue; }
       const { error: scrubError } = await admin.from("roofing_marketplace_listings")
         .update({
-          contact_name: null, contact_email: null, contact_phone: null,
+          contact_name: null, contact_email: null, contact_phone: null, display_name: null,
           allow_email_contact: false, allow_phone_contact: false, consent_to_contact: false, photo_paths: [],
           private_data_purged_at: new Date().toISOString(), updated_at: new Date().toISOString(),
         }).eq("id", item.id).is("private_data_purged_at", null);
@@ -201,7 +201,7 @@ Deno.serve(async (req: Request) => {
     const kind = clean(form.get("listing_type"), 24);
     if (!["project", "vacancy", "tradesperson"].includes(kind)) return json(400, { error: "Choose a valid listing type." });
     const { data, error } = await admin.from("roofing_marketplace_listings")
-      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,photo_paths,allow_email_contact,allow_phone_contact,created_at")
+      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,display_name,property_type,people_type,headcount,duration,photo_paths,allow_email_contact,allow_phone_contact,created_at")
       .eq("listing_type", kind).eq("status", "approved").gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false }).limit(50);
     if (error) return json(503, { error: "Listings are temporarily unavailable." });
@@ -221,7 +221,7 @@ Deno.serve(async (req: Request) => {
     const owner = await getMarketplaceOwner(req, admin);
     if (!owner.user) return json(owner.status, { error: owner.message });
     const { data, error } = await admin.from("roofing_marketplace_listings")
-      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,contact_name,contact_email,contact_phone,allow_email_contact,allow_phone_contact,photo_paths,created_at")
+      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,display_name,property_type,people_type,headcount,duration,contact_name,contact_email,contact_phone,allow_email_contact,allow_phone_contact,photo_paths,created_at")
       .eq("status", "pending").order("created_at", { ascending: true }).limit(100);
     if (error) return json(503, { error: "The moderation queue is temporarily unavailable." });
     const listings = [];
@@ -328,6 +328,11 @@ Deno.serve(async (req: Request) => {
   const allowEmailContact = form.get("allow_email_contact") === "true";
   const allowPhoneContact = form.get("allow_phone_contact") === "true";
   const companyName = clean(form.get("company_name"), 120);
+  const displayName = clean(form.get("display_name"), 80);
+  const propertyType = clean(form.get("property_type"), 40);
+  const peopleType = clean(form.get("people_type"), 80);
+  const headcount = clean(form.get("headcount"), 20);
+  const duration = clean(form.get("duration"), 80);
   const timescale = clean(form.get("timescale"), 80);
   const availability = clean(form.get("availability"), 80);
   const skills = clean(form.get("skills"), 600).split(",").map((v) => v.trim()).filter(Boolean).slice(0, 12);
@@ -337,8 +342,11 @@ Deno.serve(async (req: Request) => {
       contactName.length < 2 || !consentContact || !consentPublish ||
       (allowEmailContact && !emailOk(contactEmail)) || (allowPhoneContact && !phoneOk(contactPhone)))
     return json(400, { error: "Complete the required fields and choose at least one valid contact method." });
-  if (listingType === "vacancy" && companyName.length < 2) return json(400, { error: "Enter the company name." });
-  if (listingType === "tradesperson" && !availability) return json(400, { error: "Choose your availability." });
+  if (listingType === "project" && propertyType.length < 2) return json(400, { error: "Choose the project type." });
+  if (listingType === "vacancy" && (companyName.length < 2 || peopleType.length < 2 || !headcount || !duration))
+    return json(400, { error: "Complete the company name, people required, headcount and duration." });
+  if (listingType === "tradesperson" && (!availability || displayName.length < 2))
+    return json(400, { error: "Enter a public display name and choose your availability." });
 
   const files = form.getAll("photos").filter((v): v is File => v instanceof File && v.size > 0);
   if (files.length > MAX_FILES || files.some((file) => file.size > MAX_FILE_BYTES || !MIME_TYPES.has(file.type)))
@@ -350,7 +358,13 @@ Deno.serve(async (req: Request) => {
       contact_email: allowEmailContact ? contactEmail : null,
       contact_phone: allowPhoneContact ? contactPhone : null,
       allow_email_contact: allowEmailContact, allow_phone_contact: allowPhoneContact,
-      company_name: companyName || null, consent_to_contact: true, consent_to_publish: true, status: "pending",
+      company_name: companyName || null,
+      display_name: listingType === "tradesperson" ? displayName : null,
+      property_type: listingType === "project" ? propertyType : null,
+      people_type: listingType === "vacancy" ? peopleType : null,
+      headcount: listingType === "vacancy" ? headcount : null,
+      duration: listingType === "vacancy" ? duration : null,
+      consent_to_contact: true, consent_to_publish: true, status: "pending",
     }).select("id").single();
   if (listingInsertError || !listing) return json(503, { error: "Your listing could not be saved. Please try again." });
 
