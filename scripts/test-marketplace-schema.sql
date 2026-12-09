@@ -57,32 +57,32 @@ $$;
 SET ROLE service_role;
 INSERT INTO public.roofing_marketplace_listings (
  listing_type,headline,category,area,description,contact_name,contact_email,
- contact_phone,allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish,
+ contact_phone,allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_process,consent_to_accuracy,consent_to_publish,
  property_type,status
 ) VALUES (
  'project','Disposable roof renewal test','Built-up felt','PO7',
  'Fixture only. Disposable test row for listing and moderation checks.',
- 'Test Owner','fixture@example.com','07123456789',true,true,true,true,'Residential','pending'
+ 'Test Owner','fixture@example.com','07123456789',true,true,true,true,true,true,'Residential','pending'
 );
 SELECT public.marketplace_allow_request(repeat('a',64),5,600);
 INSERT INTO public.roofing_marketplace_listings (
  listing_type,headline,category,area,description,contact_name,contact_phone,
- allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish,
+ allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_process,consent_to_accuracy,consent_to_publish,
  company_name,people_type,headcount,duration,status
 ) VALUES (
  'vacancy','Roofing operatives wanted','Skilled roofers','PO7',
  'Fixture only. A test phone-only vacancy for database constraints.',
- 'Fixture Manager','07123456789',false,true,true,true,
+ 'Fixture Manager','07123456789',false,true,true,true,true,true,
  'Fixture Roofing Ltd','Skilled roofers','2-3','Several weeks','pending'
 );
 INSERT INTO public.roofing_marketplace_listings (
  listing_type,headline,category,area,description,contact_name,contact_email,
- allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish,
+ allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_process,consent_to_accuracy,consent_to_publish,
  display_name,status
 ) VALUES (
  'tradesperson','Experienced roofer available','Built-up roofer','GU34',
  'Fixture only. A test email-only tradesperson profile.',
- 'Fixture Worker','worker@example.com',true,false,true,true,
+ 'Fixture Worker','worker@example.com',true,false,true,true,true,true,
  'Fixture Trade Name','pending'
 );
 INSERT INTO public.roofing_marketplace_usage_events (event_name,section,source_category)
@@ -148,9 +148,9 @@ BEGIN
  BEGIN
    INSERT INTO public.roofing_marketplace_listings (
      listing_type,headline,category,area,description,contact_name,contact_email,
-     allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish
+     allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_process,consent_to_accuracy,consent_to_publish
    ) VALUES ('project','Invalid full address','Other','12 Main Street',
-     'A deliberately invalid full address fixture.','Test Owner','bad@example.com',true,false,true,true);
+     'A deliberately invalid full address fixture.','Test Owner','bad@example.com',true,false,true,true,true,true);
    RAISE EXCEPTION 'expected a full address to be rejected';
  EXCEPTION WHEN check_violation THEN NULL;
  END;
@@ -164,18 +164,18 @@ BEGIN
  BEGIN
    INSERT INTO public.roofing_marketplace_listings (
      listing_type,headline,category,area,description,contact_name,
-     allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish
+     allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_process,consent_to_accuracy,consent_to_publish
    ) VALUES ('project','Invalid contact fixture','Other','PO7',
-     'A deliberately invalid contact fixture.','Test Owner',false,false,true,true);
+     'A deliberately invalid contact fixture.','Test Owner',false,false,true,true,true,true);
    RAISE EXCEPTION 'expected missing contact permission to be rejected';
  EXCEPTION WHEN check_violation THEN NULL;
  END;
  BEGIN
    INSERT INTO public.roofing_marketplace_listings (
      listing_type,headline,category,area,description,contact_name,
-     contact_phone,allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish
+     contact_phone,allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_process,consent_to_accuracy,consent_to_publish
    ) VALUES ('project','Invalid phone fixture','Other','PO7',
-     'A deliberately invalid contact fixture.','Test Owner',null,false,true,true,true);
+     'A deliberately invalid contact fixture.','Test Owner',null,false,true,true,true,true,true);
    RAISE EXCEPTION 'expected missing opted-in phone to be rejected';
  EXCEPTION WHEN check_violation THEN NULL;
  END;
