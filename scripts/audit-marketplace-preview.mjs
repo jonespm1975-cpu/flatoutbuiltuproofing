@@ -13,6 +13,8 @@ const tabNames = [...page.matchAll(/data-tab="([^"]+)"/g)].map((match) => match[
 const panelNames = [...page.matchAll(/id="panel-([^"]+)"/g)].map((match) => match[1]);
 const inlineScripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 const publicListSection = edge.slice(edge.indexOf('if (action === "list")'), edge.indexOf('if (action === "owner_list")'));
+const usageTableDefinition = schema.slice(schema.indexOf("create table if not exists public.roofing_marketplace_usage_events"));
+const usageTableOnly = usageTableDefinition.slice(0, usageTableDefinition.indexOf("\n);") + 3);
 
 assert.equal(new Set(tabNames).size, 5, "Expected five unique marketplace tabs");
 assert.equal(new Set(panelNames).size, 5, "Expected five unique marketplace panels");
@@ -71,7 +73,7 @@ const checks = [
   ["uses the backend 4 MB photo limit in the browser preview", page.includes("4 MB per image") && inlineScripts[0][1].includes("4*1024*1024")],
   ["records aggregate activity events without personal data", schema.includes("create table if not exists public.roofing_marketplace_usage_events") && schema.includes("event_name text not null") && edge.includes('action === "track_event"') && edge.includes('from("roofing_marketplace_usage_events")')],
   ["limits analytics events to allow-listed names sections and sources", edge.includes("allowedEvents") && edge.includes("allowedSections") && edge.includes("allowedSources")],
-  ["keeps analytics free of IP addresses or customer content", !/ip_address|contact_name|contact_email|contact_phone|message|description|photo_path|user_id/i.test(schema.slice(schema.indexOf("create table if not exists public.roofing_marketplace_usage_events")))],
+  ["keeps analytics free of IP addresses or customer content", !/ip_address|contact_name|contact_email|contact_phone|message|description|photo_path|user_id/i.test(usageTableOnly)],
   ["does not change existing academy enquiry, trade-profile or partner records", !/roofing_project_enquiries|community_trade_profiles|roofing_partner_registrations/.test(schema)],
 ];
 
