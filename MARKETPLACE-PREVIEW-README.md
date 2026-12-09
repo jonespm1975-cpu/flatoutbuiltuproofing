@@ -8,7 +8,7 @@
 
 ## What this preview contains
 
-- `marketplace-preview.html`: responsive black / carbon / antique-gold page using the existing Flat Out identity and logo.
+- `marketplace-preview.html`: responsive black / carbon / antique-gold page using the existing Flat Out identity and logo. The preview carries a `noindex,nofollow` directive so it is not presented as a public search landing page.
 - Five connected UI journeys: browse roofing work, guest customer project post, contractor discovery, company workforce requests, and tradesperson availability.
 - `roofing-main-repair.js` and the minimal cache-bust reference in `index.html`: the Leads call-to-action on the four existing roofing panels points to this preview. Existing homepage artwork and the four-panel presentation are preserved.
 - Customer project, company vacancy and tradesperson forms have a named field contract matching the staged Edge Function. Each separately records publication, processing, accuracy/authority and email/phone contact choices.
