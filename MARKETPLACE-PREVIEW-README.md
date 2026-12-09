@@ -12,8 +12,9 @@
 - Five marketplace views:
   1. **Find roofing work** — example job cards with area and discipline filters.
   2. **Post a roofing job** — guest form, outward postcode, short description, local photo previews and separate email / phone permissions.
-  3. **Find skilled labour** — larger-company requests for roofers, gangs, labourers, supervisors and specialist subcontractors.
-  4. **I'm available for work** — tradesperson profile with area, skills, availability and independent contact choices.
+  3. **Find a contractor** — example directory cards showing the customer-to-company route.
+  4. **Find skilled labour** — larger-company workforce requests and sample trade-profile discovery cards.
+  5. **I'm available for work** — tradesperson profile and example company opportunities, with independent contact choices.
 - Customer phone/email and worker phone/email are not shown on public example cards. No full address is requested.
 - `supabase/preview/marketplace_schema.sql`: proposed private tables, private image bucket, aggregate usage-event schema, server-only write functions and a server-side rate limiter.
 - `supabase/preview/marketplace-intake-preview/index.ts`: proposed guest-intake Edge Function source with origin allow-list, input validation, contact-choice enforcement, honeypot and rate limiting.
