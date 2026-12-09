@@ -1,161 +1,358 @@
-// PREVIEW ONLY — not deployed. This server-side source is staged for review.
-import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
-const allowedOrigin = (Deno.env.get("MARKETPLACE_ALLOWED_ORIGIN") ?? "").replace(/\/$/, "");
-const cors = (origin: string) => ({
-  "Access-Control-Allow-Origin": origin === allowedOrigin && allowedOrigin ? origin : "null",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+const SITE_ORIGIN = "https://flatoutbuiltuproofing.co.uk";
+const BUCKET = "roofing-marketplace-private";
+const MAX_BODY = 24 * 1024 * 1024;
+const MAX_FILES = 4;
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
+const MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const HEADERS = {
+  "Access-Control-Allow-Origin": SITE_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
-});
-const reply = (body: unknown, status: number, headers: HeadersInit) =>
-  new Response(JSON.stringify(body), { status, headers });
-
-const clean = (value: unknown, max: number) =>
-  String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, max);
-const validEmail = (value: string) =>
-  value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-const validPhone = (value: string) => {
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15;
+  "Vary": "Origin",
 };
-const validArea = (value: string) => /^[A-Z]{1,2}[0-9][A-Z0-9]?$/.test(value);
-const validContactChoice = (allowEmail: boolean, allowPhone: boolean, phone: string) =>
-  (allowEmail || allowPhone) && (!allowPhone || validPhone(phone));
-
-Deno.serve(async (req) => {
-  const origin = req.headers.get("origin") ?? "";
-  const headers = cors(origin);
-  if (!allowedOrigin || origin !== allowedOrigin)
-    return reply({ error: "Not available" }, 403, headers);
-  if (req.method === "OPTIONS") return new Response("ok", { headers });
-  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, headers);
-
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: HEADERS });
+const clean = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
+const emailOk = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const phoneOk = (value: string) => { const digits = value.replace(/\D/g, ""); return digits.length >= 7 && digits.length <= 15; };
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function validImage(bytes: Uint8Array, mime: string) {
+  if (mime === "image/jpeg") return bytes.length > 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  if (mime === "image/png") return bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 && bytes[4] === 13 && bytes[5] === 10 && bytes[6] === 26 && bytes[7] === 10;
+  if (mime === "image/webp") return bytes.length > 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  return false;
+}
+async function sendPostmark(to: string, replyTo: string, subject: string, textBody: string) {
+  const token = Deno.env.get("POSTMARK_SERVER_TOKEN");
+  const from = Deno.env.get("POSTMARK_FROM_EMAIL");
+  if (!token || !from) return { configured: false, sent: false };
   try {
-    const bodyBytes = await req.arrayBuffer();
-    if (bodyBytes.byteLength === 0 || bodyBytes.byteLength > 16000)
-      return reply({ error: "Request too large or empty" }, 413, headers);
-    const payload = JSON.parse(new TextDecoder().decode(bodyBytes));
-    if (!payload || typeof payload !== "object" || Array.isArray(payload))
-      return reply({ error: "Invalid submission" }, 400, headers);
-
-    // Honeypot: do not store an automated submission.
-    if (typeof payload.website === "string" && payload.website.trim() !== "")
-      return reply({ accepted: true }, 202, headers);
-
-    const type = clean(payload.type, 40);
-    const email = clean(payload.email, 254).toLowerCase();
-    const phone = clean(payload.phone, 30);
-    const area = clean(payload.area, 8).toUpperCase();
-    const allowEmail = payload.allowEmail === true;
-    const allowPhone = payload.allowPhone === true;
-
-    if (!["customer_project", "company_workforce", "trade_profile"].includes(type) ||
-        !validEmail(email) || !validArea(area) ||
-        !validContactChoice(allowEmail, allowPhone, phone)) {
-      return reply({ error: "Please check the required fields and contact choices." }, 400, headers);
-    }
-
-    const url = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const pepper = Deno.env.get("MARKETPLACE_RATE_LIMIT_PEPPER");
-    if (!url || !serviceKey || !pepper)
-      return reply({ error: "Service not configured" }, 503, headers);
-
-    const db = createClient(url, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
+    const response = await fetch("https://api.postmarkapp.com/email", {
+      method: "POST",
+      headers: { "X-Postmark-Server-Token": token, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        From: from, To: to, ReplyTo: replyTo, Subject: subject, TextBody: textBody,
+        HtmlBody: "<p>" + escapeHtml(textBody).replace(/\n/g, "<br>") + "</p>",
+        MessageStream: Deno.env.get("POSTMARK_MESSAGE_STREAM") || "outbound",
+        TrackOpens: false, TrackLinks: "None",
+      }),
+      signal: AbortSignal.timeout(8000),
     });
-
-    // Hash the gateway-provided network address with a server-only pepper.
-    // The raw address is never written to the database.
-    const forwarded = req.headers.get("x-forwarded-for") ?? "";
-    const ip = forwarded.split(",")[0].trim() || "unknown";
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(pepper + ":" + ip),
-    );
-    const keyHash = Array.from(new Uint8Array(digest))
-      .map((value) => value.toString(16).padStart(2, "0")).join("");
-
-    const { data: rateOk, error: rateError } = await db.rpc("marketplace_consume_rate_limit", {
-      p_key_hash: keyHash,
-      p_limit: 5,
-      p_window_seconds: 600,
-    });
-    if (rateError || rateOk !== true)
-      return reply({ error: "Please wait before trying again." }, 429, headers);
-
-    if (type === "trade_profile") {
-      const profile = {
-        display_name: clean(payload.displayName, 80),
-        main_trade: clean(payload.mainTrade, 80),
-        outward_postcode_area: area,
-        availability: clean(payload.availability, 80),
-        experience_and_skills: clean(payload.skills, 1000),
-        contact_email: email,
-        contact_phone: allowPhone ? phone : null,
-        allow_email_contact: allowEmail,
-        allow_phone_contact: allowPhone,
-        discoverable: payload.discoverable === true,
-      };
-      if (profile.display_name.length < 2 ||
-          profile.main_trade.length < 2 ||
-          profile.availability.length < 2 ||
-          profile.experience_and_skills.length < 10 ||
-          profile.discoverable !== true) {
-        return reply({ error: "Please complete the trade profile and opt in to discovery." }, 400, headers);
-      }
-      const { data: id, error } = await db.rpc("marketplace_create_trade_profile", {
-        p_profile: profile,
-      });
-      if (error || !id) return reply({ error: "Unable to register this profile." }, 500, headers);
-      return reply({ accepted: true, reference: id, status: "pending_review" }, 201, headers);
-    }
-
-    const description = clean(payload.description ?? payload.skills, 1200);
-    if (description.length < 10)
-      return reply({ error: "Please add a little more detail." }, 400, headers);
-
-    if (type === "customer_project" &&
-        (!clean(payload.discipline, 80) || !clean(payload.property, 40) ||
-         !clean(payload.timescale, 80))) {
-      return reply({ error: "Please complete the roofing project details." }, 400, headers);
-    }
-
-    const companyName = type === "company_workforce" ? clean(payload.company, 100) : "";
-    if (type === "company_workforce" &&
-        (companyName.length < 2 || clean(payload.peopleType, 80).length < 2 ||
-         clean(payload.headcount, 20).length < 1 || clean(payload.duration, 80).length < 2)) {
-      return reply({ error: "Please complete the company workforce details." }, 400, headers);
-    }
-
-    const record = {
-      request_type: type,
-      roofing_discipline: type === "customer_project" ? clean(payload.discipline, 80) : null,
-      property_type: type === "customer_project" ? clean(payload.property, 40) : null,
-      outward_postcode_area: area,
-      description,
-      timescale: clean(payload.timescale ?? payload.startDate, 80),
-      company_name: companyName || null,
-      people_type: type === "company_workforce" ? clean(payload.peopleType, 80) : null,
-      headcount: type === "company_workforce" ? clean(payload.headcount, 20) : null,
-      duration: type === "company_workforce" ? clean(payload.duration, 80) : null,
-      skills_required: type === "company_workforce" ? clean(payload.skills, 1000) : null,
-      contact_email: email,
-      contact_phone: allowPhone ? phone : null,
-      allow_email_contact: allowEmail,
-      allow_phone_contact: allowPhone,
-    };
-    const { data: id, error } = await db.rpc("marketplace_create_request", {
-      p_request: record,
-    });
-    if (error || !id)
-      return reply({ error: "Unable to submit this request." }, 500, headers);
-
-    return reply({ accepted: true, reference: id, status: "pending_review" }, 201, headers);
+    return { configured: true, sent: response.ok };
   } catch {
-    return reply({ error: "Please check the form and try again." }, 400, headers);
+    return { configured: true, sent: false };
   }
+}
+async function getMarketplaceOwner(req: Request, admin: { auth: { getUser: (token: string) => Promise<{ data: { user: { id: string } | null }; error: unknown }> } }) {
+  const bearer = req.headers.get("authorization") || "";
+  const token = bearer.startsWith("Bearer ") ? bearer.slice(7).trim() : "";
+  const ownerId = Deno.env.get("MARKETPLACE_OWNER_USER_ID") || "";
+  if (!ownerId) return { user: null, status: 503, message: "Owner moderation is not configured." };
+  if (!token || token.length < 40) return { user: null, status: 401, message: "Owner authentication is required." };
+  const { data, error } = await admin.auth.getUser(token);
+  if (error || !data.user || data.user.id !== ownerId) {
+    return { user: null, status: 403, message: "Only the authorised marketplace owner can access moderation." };
+  }
+  return { user: data.user, status: 200, message: "" };
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (origin && origin !== SITE_ORIGIN) return json(403, { error: "This marketplace endpoint is only available from the official website." });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
+  if (req.method !== "POST") return json(405, { error: "Method not allowed." });
+  const length = Number(req.headers.get("content-length") || "0");
+  if (length > MAX_BODY) return json(413, { error: "The submission is too large." });
+  let rawBody: ArrayBuffer;
+  try {
+    rawBody = await req.arrayBuffer();
+  } catch {
+    return json(400, { error: "The submitted form could not be read." });
+  }
+  if (rawBody.byteLength > MAX_BODY) return json(413, { error: "The submission is too large." });
+  const safeHeaders = new Headers(req.headers);
+  safeHeaders.delete("content-length");
+  const safeRequest = new Request(req.url, { method: "POST", headers: safeHeaders, body: rawBody });
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return json(503, { error: "Marketplace service is not configured." });
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  // Supabase's hosted Edge gateway supplies cf-connecting-ip. Do not fall back to
+  // x-real-ip or x-forwarded-for: caller-supplied proxy headers can be spoofed.
+  // This uses Supabase managed ingress; it does not require a customer Cloudflare account.
+  const ip = req.headers.get("cf-connecting-ip") || "";
+  if (!ip) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
+  let form: FormData;
+  let action = "";
+  try {
+    const type = req.headers.get("content-type") || "";
+    if (type.includes("application/json")) {
+      const body = await safeRequest.json();
+      form = new FormData();
+      for (const [key, value] of Object.entries(body)) {
+        if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") form.set(key, String(value));
+        else if (Array.isArray(value)) form.set(key, value.join(","));
+      }
+    } else {
+      form = await safeRequest.formData();
+    }
+    action = clean(form.get("action"), 32);
+  } catch {
+    return json(400, { error: "Please check the submitted form and try again." });
+  }
+
+  // Scheduled retention worker. Invoke only from Supabase Cron using a secret stored in Vault.
+  if (action === "purge_retained_data") {
+    const expected = Deno.env.get("MARKETPLACE_RETENTION_SECRET") || "";
+    const supplied = req.headers.get("x-marketplace-retention-secret") || "";
+    let mismatch = expected.length === supplied.length ? 0 : 1;
+    const width = Math.max(expected.length, supplied.length);
+    for (let i = 0; i < width; i++) mismatch |= (expected.charCodeAt(i) || 0) ^ (supplied.charCodeAt(i) || 0);
+    if (!expected || mismatch !== 0) return json(401, { error: "Retention worker authentication failed." });
+
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const { data: candidates, error: candidateError } = await admin.from("roofing_marketplace_listings")
+      .select("id,photo_paths,retention_started_at,expires_at")
+      .is("private_data_purged_at", null).order("expires_at", { ascending: true }).limit(500);
+    if (candidateError) return json(503, { error: "Retention candidates could not be checked." });
+
+    let purged = 0;
+    let skipped = 0;
+    for (const item of candidates ?? []) {
+      const retentionStart = item.retention_started_at
+        ? Date.parse(item.retention_started_at)
+        : Date.parse(item.expires_at);
+      if (!Number.isFinite(retentionStart) || retentionStart > cutoff) continue;
+
+      const paths = (item.photo_paths ?? []).filter((path: unknown) =>
+        typeof path === "string" && path.startsWith(item.id + "/"));
+      if (paths.length) {
+        const { error: storageError } = await admin.storage.from(BUCKET).remove(paths);
+        if (storageError) { skipped++; continue; }
+      }
+      const { error: contactsError } = await admin.from("roofing_marketplace_contacts")
+        .delete().eq("listing_id", item.id);
+      if (contactsError) { skipped++; continue; }
+      const { error: scrubError } = await admin.from("roofing_marketplace_listings")
+        .update({
+          contact_name: null, contact_email: null, contact_phone: null,
+          allow_email_contact: false, allow_phone_contact: false, consent_to_contact: false, photo_paths: [],
+          private_data_purged_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        }).eq("id", item.id).is("private_data_purged_at", null);
+      if (scrubError) { skipped++; continue; }
+      purged++;
+    }
+    return json(200, { processed: purged, skipped, policy_days: 7 });
+  }
+
+  const ratePepper = Deno.env.get("MARKETPLACE_RATE_LIMIT_PEPPER") || "";
+  if (!ratePepper) return json(503, { error: "Traffic protection is not configured." });
+  const rateKey = await sha256(ratePepper + ":" + action + ":" + ip);
+  const limits: Record<string, [number, number]> = {
+    create_project: [4, 3600], create_vacancy: [4, 3600], create_tradesperson: [4, 3600],
+    contact: [12, 3600], list: [90, 60], owner_list: [30, 60], review_listing: [30, 60],
+  };
+  const limit = limits[action];
+  if (!limit) return json(400, { error: "Unknown marketplace action." });
+  const { data: allowed, error: rateError } = await admin.rpc("marketplace_allow_request", {
+    p_bucket_key: rateKey, p_limit: limit[0], p_window_seconds: limit[1],
+  });
+  if (rateError) return json(503, { error: "Marketplace traffic protection is temporarily unavailable." });
+  if (allowed !== true) return json(429, { error: "Too many requests. Please try again later." });
+
+  if (action === "list") {
+    const kind = clean(form.get("listing_type"), 24);
+    if (!["project", "vacancy", "tradesperson"].includes(kind)) return json(400, { error: "Choose a valid listing type." });
+    const { data, error } = await admin.from("roofing_marketplace_listings")
+      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,photo_paths,allow_email_contact,allow_phone_contact,created_at")
+      .eq("listing_type", kind).eq("status", "approved").gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }).limit(50);
+    if (error) return json(503, { error: "Listings are temporarily unavailable." });
+    const listings = [];
+    for (const item of data ?? []) {
+      const photos = [];
+      for (const path of (item.photo_paths ?? []).slice(0, MAX_FILES)) {
+        const { data: signed } = await admin.storage.from(BUCKET).createSignedUrl(path, 300);
+        if (signed?.signedUrl) photos.push(signed.signedUrl);
+      }
+      listings.push({ ...item, photo_paths: undefined, photos });
+    }
+    return json(200, { listings });
+  }
+
+  if (action === "owner_list") {
+    const owner = await getMarketplaceOwner(req, admin);
+    if (!owner.user) return json(owner.status, { error: owner.message });
+    const { data, error } = await admin.from("roofing_marketplace_listings")
+      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,contact_name,contact_email,contact_phone,allow_email_contact,allow_phone_contact,photo_paths,created_at")
+      .eq("status", "pending").order("created_at", { ascending: true }).limit(100);
+    if (error) return json(503, { error: "The moderation queue is temporarily unavailable." });
+    const listings = [];
+    for (const item of data ?? []) {
+      const photos = [];
+      for (const path of (item.photo_paths ?? []).slice(0, MAX_FILES)) {
+        const { data: signed } = await admin.storage.from(BUCKET).createSignedUrl(path, 300);
+        if (signed?.signedUrl) photos.push(signed.signedUrl);
+      }
+      const { photo_paths: _privatePaths, ...ownerListing } = item;
+      listings.push({ ...ownerListing, photos });
+    }
+    return json(200, { listings });
+  }
+
+  if (action === "contact") {
+    const listingId = clean(form.get("listing_id"), 64);
+    const senderName = clean(form.get("sender_name"), 100);
+    const senderEmail = clean(form.get("sender_email"), 254).toLowerCase();
+    const senderPhone = clean(form.get("sender_phone"), 30);
+    const contactMethod = clean(form.get("contact_method"), 12);
+    const message = clean(form.get("message"), 3000);
+    if (!/^[0-9a-f-]{36}$/i.test(listingId) || senderName.length < 2 || message.length < 10 ||
+        !["email", "phone"].includes(contactMethod)) {
+      return json(400, { error: "Enter your name, choose an available contact method and write a message of at least 10 characters." });
+    }
+    if (contactMethod === "email" && !emailOk(senderEmail)) {
+      return json(400, { error: "Enter a valid email address for an email reply." });
+    }
+    if (contactMethod === "phone" && !phoneOk(senderPhone)) {
+      return json(400, { error: "Enter a valid phone number for a phone reply." });
+    }
+    const { data: listing, error: listingError } = await admin.from("roofing_marketplace_listings")
+      .select("id,headline,contact_name,contact_email,contact_phone,allow_email_contact,allow_phone_contact,listing_type")
+      .eq("id", listingId).eq("status", "approved")
+      .gt("expires_at", new Date().toISOString()).maybeSingle();
+    if (listingError || !listing) return json(404, { error: "This listing is no longer available." });
+
+    if (contactMethod === "email" && (!listing.allow_email_contact || !listing.contact_email)) {
+      return json(403, { error: "This listing has not permitted email contact." });
+    }
+    if (contactMethod === "phone" && (!listing.allow_phone_contact || !listing.contact_phone)) {
+      return json(403, { error: "This listing has not permitted phone contact." });
+    }
+
+    const { data: contact, error: insertError } = await admin.from("roofing_marketplace_contacts")
+      .insert({
+        listing_id: listing.id, sender_name: senderName,
+        sender_email: contactMethod === "email" ? senderEmail : null,
+        sender_phone: contactMethod === "phone" ? senderPhone : null,
+        contact_method: contactMethod, message,
+        delivery_status: contactMethod === "phone" ? "phone_shared" : "pending",
+      }).select("id").single();
+    if (insertError || !contact) return json(503, { error: "Your message could not be recorded. Please try again." });
+
+    if (contactMethod === "phone") {
+      return json(200, {
+        accepted: true, contact_method: "phone", phone: listing.contact_phone,
+        message: "The listing owner has chosen to accept phone contact. Their number is provided for this enquiry only.",
+      });
+    }
+
+    const mail = await sendPostmark(
+      listing.contact_email, senderEmail,
+      "Flat Out Marketplace enquiry: " + listing.headline.slice(0, 90),
+      "Hello " + listing.contact_name + ",\n\n" + senderName + " has contacted you about your Flat Out Roofing Marketplace listing: " + listing.headline + ".\n\n" + message + "\n\nYou can reply directly to this email to contact " + senderName + ".",
+    );
+    if (mail.sent) await admin.from("roofing_marketplace_contacts").update({ delivery_status: "sent" }).eq("id", contact.id);
+    else if (mail.configured) await admin.from("roofing_marketplace_contacts").update({ delivery_status: "failed" }).eq("id", contact.id);
+    return json(202, {
+      accepted: true, contact_method: "email",
+      delivery: mail.sent ? "sent" : mail.configured ? "failed" : "not_configured",
+      message: mail.sent ? "Your message has been sent directly to the listing contact."
+        : mail.configured ? "Your message was recorded, but email delivery failed. Please try again later."
+        : "Your message is safely recorded, but direct email delivery is not yet configured.",
+    });
+  }
+
+  if (action === "review_listing") {
+    const owner = await getMarketplaceOwner(req, admin);
+    if (!owner.user) return json(owner.status, { error: owner.message });
+    const listingId = clean(form.get("listing_id"), 64);
+    const newStatus = clean(form.get("new_status"), 16);
+    if (!/^[0-9a-f-]{36}$/i.test(listingId) || !["approved", "rejected", "closed"].includes(newStatus))
+      return json(400, { error: "Choose a valid listing and moderation action." });
+    const { data: reviewed, error: reviewError } = await admin.rpc("marketplace_review_listing", {
+      p_listing_id: listingId, p_new_status: newStatus, p_actor_user_id: owner.user.id,
+    });
+    if (reviewError) return json(503, { error: "The moderation action could not be saved." });
+    if (reviewed !== true) return json(409, { error: "This listing has changed or is not eligible for that action." });
+    return json(200, { updated: true, status: newStatus });
+  }
+
+  const honeypot = clean(form.get("website_confirm"), 120);
+  if (honeypot) return json(202, { accepted: true });
+  const listingType = action === "create_project" ? "project" : action === "create_vacancy" ? "vacancy" : "tradesperson";
+  const headline = clean(form.get("headline"), 120);
+  const category = clean(form.get("category"), 80);
+  const area = clean(form.get("area"), 100);
+  const description = clean(form.get("description"), 3000);
+  const contactName = clean(form.get("contact_name"), 100);
+  const contactEmail = clean(form.get("contact_email"), 254).toLowerCase();
+  const contactPhone = clean(form.get("contact_phone"), 30);
+  const allowEmailContact = form.get("allow_email_contact") === "true";
+  const allowPhoneContact = form.get("allow_phone_contact") === "true";
+  const companyName = clean(form.get("company_name"), 120);
+  const timescale = clean(form.get("timescale"), 80);
+  const availability = clean(form.get("availability"), 80);
+  const skills = clean(form.get("skills"), 600).split(",").map((v) => v.trim()).filter(Boolean).slice(0, 12);
+  const consentContact = allowEmailContact || allowPhoneContact;
+  const consentPublish = form.get("consent_to_publish") === "true";
+  if (headline.length < 5 || category.length < 2 || area.length < 2 || description.length < 10 ||
+      contactName.length < 2 || !consentContact || !consentPublish ||
+      (allowEmailContact && !emailOk(contactEmail)) || (allowPhoneContact && !phoneOk(contactPhone)))
+    return json(400, { error: "Complete the required fields and choose at least one valid contact method." });
+  if (listingType === "vacancy" && companyName.length < 2) return json(400, { error: "Enter the company name." });
+  if (listingType === "tradesperson" && !availability) return json(400, { error: "Choose your availability." });
+
+  const files = form.getAll("photos").filter((v): v is File => v instanceof File && v.size > 0);
+  if (files.length > MAX_FILES || files.some((file) => file.size > MAX_FILE_BYTES || !MIME_TYPES.has(file.type)))
+    return json(400, { error: "Upload up to four JPEG, PNG or WebP images, each no larger than 4 MB." });
+  const { data: listing, error: listingInsertError } = await admin.from("roofing_marketplace_listings")
+    .insert({
+      listing_type: listingType, headline, category, area, description, timescale: timescale || null,
+      availability: availability || null, skills, contact_name: contactName,
+      contact_email: allowEmailContact ? contactEmail : null,
+      contact_phone: allowPhoneContact ? contactPhone : null,
+      allow_email_contact: allowEmailContact, allow_phone_contact: allowPhoneContact,
+      company_name: companyName || null, consent_to_contact: true, consent_to_publish: true, status: "pending",
+    }).select("id").single();
+  if (listingInsertError || !listing) return json(503, { error: "Your listing could not be saved. Please try again." });
+
+  const paths: string[] = [];
+  for (const file of files) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!validImage(bytes, file.type)) {
+      if (paths.length) await admin.storage.from(BUCKET).remove(paths);
+      await admin.from("roofing_marketplace_listings").delete().eq("id", listing.id);
+      return json(400, { error: "One of the selected files is not a valid image." });
+    }
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+    const path = listing.id + "/" + crypto.randomUUID() + "." + extension;
+    const { error: uploadError } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: file.type, upsert: false });
+    if (uploadError) {
+      if (paths.length) await admin.storage.from(BUCKET).remove(paths);
+      await admin.from("roofing_marketplace_listings").delete().eq("id", listing.id);
+      return json(503, { error: "A photograph could not be stored. Please try again." });
+    }
+    paths.push(path);
+  }
+  if (paths.length) {
+    const { error: photoUpdateError } = await admin.from("roofing_marketplace_listings").update({ photo_paths: paths }).eq("id", listing.id);
+    if (photoUpdateError) {
+      await admin.storage.from(BUCKET).remove(paths);
+      await admin.from("roofing_marketplace_listings").delete().eq("id", listing.id);
+      return json(503, { error: "Your photographs could not be attached. Please try again." });
+    }
+  }
+  return json(201, { accepted: true, listing_id: listing.id, status: "pending", message: "Your listing has been received and will appear after moderation." });
 });
