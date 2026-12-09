@@ -9,7 +9,7 @@ const edge = read("../supabase/preview/marketplace-intake-preview/index.ts");
 
 const checks = [
   ["uses the official Flat Out logo", /assets\/flat-out-built-up-roofing-logo\.svg/.test(page)],
-  ["includes four distinct marketplace journeys", ["jobs","customer","labour","worker"].every((name) => page.includes('data-tab="' + name + '"'))],
+  ["includes four distinct marketplace journeys", ["jobs","customer","contractors","labour","worker"].every((name) => page.includes('data-tab="' + name + '"'))],
   ["offers guest customer posting", /No account required in the planned customer journey/.test(page)],
   ["has private-contact consent choices", /customer-email-ok/.test(page) && /customer-phone-ok/.test(page)],
   ["supports local roof photo previews", /customer-photo-preview/.test(page) && /URL\.createObjectURL/.test(page)],
