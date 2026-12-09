@@ -9,6 +9,7 @@
 ## What this preview contains
 
 - `marketplace-preview.html`: responsive black / carbon / antique-gold page using the existing Flat Out identity and logo. The preview carries a `noindex,nofollow` directive so it is not presented as a public search landing page.
+- `marketplace-owner.html`: separate noindex owner moderation console with memory-only Supabase Auth, owner-only server queue and approve/reject actions. It contains only a public publishable key; owner identity is checked server-side. The page is not linked from public navigation.
 - Five connected UI journeys: browse roofing work, guest customer project post, contractor discovery, company workforce requests, and tradesperson availability.
 - `roofing-main-repair.js` and the minimal cache-bust reference in `index.html`: the Leads call-to-action on the four existing roofing panels points to this preview. Existing homepage artwork and the four-panel presentation are preserved.
 - Customer project, company vacancy and tradesperson forms have a named field contract matching the staged Edge Function. Each separately records publication, processing, accuracy/authority and email/phone contact choices.
@@ -21,7 +22,7 @@ All cards and opportunities on the page are fictional demonstrations, not real v
 The source below is a candidate implementation held under `supabase/preview/`. It is **not connected to the browser preview, deployed, or configured**.
 
 - `supabase/preview/marketplace_schema.sql`: marketplace-only listing, contact, rate-limit, moderation-audit and aggregate usage tables. Browser roles are revoked; RLS is enabled; write/read access is reserved for the server role. The rate-limit and moderation RPCs are security-invoker functions restricted to that server role.
-- `supabase/preview/marketplace-intake-preview/index.ts`: candidate server endpoints for guest project/vacancy/tradesperson intake, approved and unexpired public listing feeds, owner queue, owner moderation, contact routing, aggregate activity events and seven-day personal-data cleanup.
+- `supabase/preview/marketplace-intake-preview/index.ts`: candidate server endpoints for guest project/vacancy/tradesperson intake, approved and unexpired public listing feeds, owner queue, owner moderation, contact routing, aggregate activity events and seven-day personal-data cleanup. The scheduled purge uses its own secret and does not depend on browser ingress headers; its query selects only records whose retention window has elapsed.
 - `supabase/preview/marketplace-intake-preview/deno.json`: Deno dependency configuration.
 - `scripts/audit-marketplace-preview.mjs` and `scripts/test-marketplace-schema.sql`: source/privacy checks and a PostgreSQL fixture intended to run only on a disposable GitHub Actions database.
 
@@ -39,7 +40,7 @@ The source below is a candidate implementation held under `supabase/preview/`. I
 
 ## What automated checks mean
 
-The GitHub Actions workflow checks page/source behaviour, form/API field alignment, browser privacy boundaries, Deno types and a PostgreSQL 16 fixture for schema creation, RLS, browser-role denial, server-role operations, contact-choice constraints and moderation/analytics integrity.
+The GitHub Actions workflow checks public-page and owner-console source behaviour, form/API field alignment, browser privacy boundaries, Deno types and a PostgreSQL 16 fixture for schema creation, RLS, browser-role denial, server-role operations, contact-choice constraints and moderation/analytics integrity.
 
 A green run proves only that the staged source and disposable fixture passed those checks. It does not prove:
 - that the candidate works against your actual Supabase environment;
@@ -52,7 +53,7 @@ A green run proves only that the staged source and disposable fixture passed tho
 ## Required before production release
 
 1. Build and test an isolated Supabase test deployment, without modifying production records or secrets.
-2. Add the owner-only moderation screen using the protected endpoint; do not put a fixed owner ID or service credentials in browser code.
+2. Owner-only moderation screen is now staged in `marketplace-owner.html`; verify it against an isolated Supabase deployment. Do not put a fixed owner ID or service credentials in browser code.
 3. Connect the UI to the API only after the isolated backend is verified. Test all three listing types and both contact preferences, including consent mismatches and unauthorised access.
 4. Configure required secrets directly in the Supabase project after owner review: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MARKETPLACE_RATE_LIMIT_PEPPER`, `MARKETPLACE_OWNER_USER_ID`, `MARKETPLACE_RETENTION_SECRET`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM_EMAIL`, and an optional Postmark message stream. Never put secrets in GitHub or chat.
 5. Verify the Postmark sender/domain and authorise a controlled test delivery. No email should be sent before that authorisation.
