@@ -1,85 +1,112 @@
--- Runs only against the disposable PostgreSQL service in GitHub Actions.
--- This file must never be pointed at the live Supabase project.
-
+-- Disposable PostgreSQL 16 only. Never point this test file at production.
 DO $$
 DECLARE
   v_rls boolean;
-  v_bucket_public boolean;
+  v_public_bucket boolean;
+  v_security_definer boolean;
 BEGIN
-  IF has_schema_privilege('anon', 'private', 'USAGE')
-     OR has_schema_privilege('authenticated', 'private', 'USAGE') THEN
+  IF has_schema_privilege('anon','private','USAGE')
+     OR has_schema_privilege('authenticated','private','USAGE') THEN
     RAISE EXCEPTION 'browser roles must not use the private schema';
   END IF;
-  IF NOT has_schema_privilege('service_role', 'private', 'USAGE') THEN
-    RAISE EXCEPTION 'service_role must be able to use the private schema';
+  IF has_table_privilege('anon','public.roofing_marketplace_listings','SELECT')
+     OR has_table_privilege('authenticated','public.roofing_marketplace_listings','SELECT')
+     OR has_table_privilege('anon','public.roofing_marketplace_contacts','SELECT')
+     OR has_table_privilege('authenticated','public.roofing_marketplace_contacts','SELECT')
+     OR has_table_privilege('anon','public.roofing_marketplace_moderation_audit','SELECT')
+     OR has_table_privilege('authenticated','public.roofing_marketplace_moderation_audit','SELECT') THEN
+    RAISE EXCEPTION 'browser roles must not read private marketplace tables';
   END IF;
-
-  IF has_table_privilege('anon', 'private.marketplace_requests', 'SELECT')
-     OR has_table_privilege('authenticated', 'private.marketplace_requests', 'SELECT')
-     OR has_table_privilege('anon', 'private.marketplace_trade_profiles', 'SELECT')
-     OR has_table_privilege('authenticated', 'private.marketplace_trade_profiles', 'SELECT') THEN
-    RAISE EXCEPTION 'browser roles must not read private marketplace records';
+  IF has_function_privilege('anon','public.marketplace_allow_request(text,integer,integer)','EXECUTE')
+     OR has_function_privilege('authenticated','public.marketplace_allow_request(text,integer,integer)','EXECUTE')
+     OR has_function_privilege('anon','public.marketplace_review_listing(uuid,text,uuid)','EXECUTE')
+     OR has_function_privilege('authenticated','public.marketplace_review_listing(uuid,text,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'browser roles must not execute marketplace RPCs';
   END IF;
-
-  IF has_function_privilege('anon', 'public.marketplace_create_request(jsonb)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.marketplace_create_request(jsonb)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'browser roles must not execute private marketplace write RPCs';
+  IF NOT has_function_privilege('service_role','public.marketplace_allow_request(text,integer,integer)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.marketplace_review_listing(uuid,text,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'service role must execute server-only RPCs';
   END IF;
-  IF NOT has_function_privilege('service_role', 'public.marketplace_create_request(jsonb)', 'EXECUTE')
-     OR NOT has_function_privilege('service_role', 'public.marketplace_consume_rate_limit(text,integer,integer)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'service_role must be allowed to execute the marketplace RPCs';
-  END IF;
-
   SELECT c.relrowsecurity INTO v_rls
-  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-  WHERE n.nspname = 'private' AND c.relname = 'marketplace_requests';
-  IF v_rls IS DISTINCT FROM true THEN
-    RAISE EXCEPTION 'RLS must be enabled for private marketplace requests';
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='roofing_marketplace_listings';
+  IF v_rls IS DISTINCT FROM true THEN RAISE EXCEPTION 'listing RLS is not enabled'; END IF;
+  SELECT prosecdef INTO v_security_definer
+    FROM pg_proc WHERE oid='public.marketplace_allow_request(text,integer,integer)'::regprocedure;
+  IF v_security_definer IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'rate limiting RPC must remain SECURITY INVOKER';
   END IF;
-
-  SELECT public INTO v_bucket_public FROM storage.buckets WHERE id = 'marketplace-photos';
-  IF v_bucket_public IS DISTINCT FROM false THEN
-    RAISE EXCEPTION 'marketplace photo bucket must be private';
-  END IF;
+  SELECT public INTO v_public_bucket FROM storage.buckets WHERE id='roofing-marketplace-private';
+  IF v_public_bucket IS DISTINCT FROM false THEN RAISE EXCEPTION 'photo bucket must be private'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='roofing_marketplace_listings'
+      AND column_name='contact_phone'
+  ) THEN RAISE EXCEPTION 'phone contact field is missing'; END IF;
 END;
 $$;
 
--- Check the service-role execution path and the narrow input contract.
 SET ROLE service_role;
-SET request.jwt.claim.role = 'service_role';
-SELECT public.marketplace_create_request(
-  '{"request_type":"customer_project","roofing_discipline":"Built-Up / flat roofing","property_type":"Garage","outward_postcode_area":"PO7","description":"Test-only roof renewal request for the disposable marketplace schema.","timescale":"Within a month","contact_email":"fixture@example.com","allow_email_contact":true,"allow_phone_contact":false}'::jsonb
+INSERT INTO public.roofing_marketplace_listings (
+ listing_type,headline,category,area,description,contact_name,contact_email,
+ contact_phone,allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish,status
+) VALUES (
+ 'project','Disposable roof renewal test','Built-up felt','PO7',
+ 'Fixture only. Disposable test row for listing and moderation checks.',
+ 'Test Owner','fixture@example.com','07123456789',true,true,true,true,'pending'
 );
+SELECT public.marketplace_allow_request(repeat('a',64),5,600);
+SELECT public.marketplace_review_listing(
+ (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
+ 'approved','00000000-0000-0000-0000-000000000001'
+);
+DO $$
+DECLARE v_status text; v_audit integer;
+BEGIN
+ SELECT status INTO v_status FROM public.roofing_marketplace_listings
+   WHERE headline='Disposable roof renewal test';
+ SELECT count(*) INTO v_audit FROM public.roofing_marketplace_moderation_audit
+   WHERE new_status='approved' AND actor_user_id='00000000-0000-0000-0000-000000000001';
+ IF v_status <> 'approved' OR v_audit <> 1 THEN
+   RAISE EXCEPTION 'moderation transition and audit were not atomic';
+ END IF;
+END;
+$$;
+SELECT public.marketplace_review_listing(
+ (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
+ 'closed','00000000-0000-0000-0000-000000000001'
+);
+DO $$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM public.roofing_marketplace_listings
+   WHERE headline='Disposable roof renewal test' AND status='closed' AND retention_started_at IS NOT NULL) THEN
+   RAISE EXCEPTION 'terminal moderation state must start the retention clock';
+ END IF;
+END;
+$$;
 RESET ROLE;
 
+-- Contact-method constraints: a listing must have at least one permitted route
+-- and the corresponding contact value must exist.
 DO $$
 BEGIN
-  IF (SELECT count(*) FROM private.marketplace_requests) <> 1 THEN
-    RAISE EXCEPTION 'service-role write did not create exactly one test record';
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM private.marketplace_requests
-    WHERE contact_email <> 'fixture@example.com'
-       OR status <> 'pending_review'
-       OR outward_postcode_area <> 'PO7'
-  ) THEN
-    RAISE EXCEPTION 'test record did not retain the expected private/pending values';
-  END IF;
+ BEGIN
+   INSERT INTO public.roofing_marketplace_listings (
+     listing_type,headline,category,area,description,contact_name,
+     allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish
+   ) VALUES ('project','Invalid contact fixture','Other','PO7',
+     'A deliberately invalid contact fixture.','Test Owner',false,false,true,true);
+   RAISE EXCEPTION 'expected missing contact permission to be rejected';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+   INSERT INTO public.roofing_marketplace_listings (
+     listing_type,headline,category,area,description,contact_name,
+     contact_phone,allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_publish
+   ) VALUES ('project','Invalid phone fixture','Other','PO7',
+     'A deliberately invalid contact fixture.','Test Owner',null,false,true,true,true);
+   RAISE EXCEPTION 'expected missing opted-in phone to be rejected';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
 END;
 $$;
-
--- A SECURITY DEFINER function must still enforce its server-role claim check.
-SET request.jwt.claim.role = 'anon';
-DO $$
-BEGIN
-  BEGIN
-    PERFORM public.marketplace_create_request('{}'::jsonb);
-    RAISE EXCEPTION 'expected the non-service role claim to be rejected';
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM <> 'not authorised' THEN
-      RAISE;
-    END IF;
-  END;
-END;
-$$;
-RESET request.jwt.claim.role;
