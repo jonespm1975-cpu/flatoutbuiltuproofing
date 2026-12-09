@@ -243,3 +243,93 @@ create index if not exists roofing_marketplace_usage_events_time
 alter table public.roofing_marketplace_usage_events enable row level security;
 revoke all on public.roofing_marketplace_usage_events from public, anon, authenticated;
 grant select, insert on public.roofing_marketplace_usage_events to service_role;
+
+
+-- Serialize contact creation against listing closure and retention cleanup.
+-- Both operations lock the same listing row, preventing contacts being added
+-- after the privacy purge has removed the existing contact history.
+create or replace function public.marketplace_record_contact(
+  p_listing_id uuid,
+  p_sender_name text,
+  p_sender_email text,
+  p_sender_phone text,
+  p_contact_method text,
+  p_message text
+) returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_listing public.roofing_marketplace_listings%rowtype;
+  v_contact_id uuid;
+begin
+  select * into v_listing
+    from public.roofing_marketplace_listings
+    where id = p_listing_id
+    for update;
+  if not found
+     or v_listing.status <> 'approved'
+     or v_listing.expires_at <= now()
+     or v_listing.private_data_purged_at is not null then
+    return null;
+  end if;
+  if p_contact_method = 'email' then
+    if not v_listing.allow_email_contact or v_listing.contact_email is null
+       or p_sender_email is null then return null; end if;
+  elsif p_contact_method = 'phone' then
+    if not v_listing.allow_phone_contact or v_listing.contact_phone is null then return null; end if;
+  else
+    return null;
+  end if;
+
+  insert into public.roofing_marketplace_contacts (
+    listing_id, sender_name, sender_email, sender_phone,
+    contact_method, message, delivery_status
+  ) values (
+    p_listing_id, p_sender_name,
+    case when p_contact_method = 'email' then p_sender_email else null end,
+    case when p_contact_method = 'phone' then p_sender_phone else null end,
+    p_contact_method, p_message,
+    case when p_contact_method = 'phone' then 'phone_shared' else 'pending' end
+  ) returning id into v_contact_id;
+  return v_contact_id;
+end;
+$$;
+revoke all on function public.marketplace_record_contact(uuid,text,text,text,text,text) from public, anon, authenticated;
+grant execute on function public.marketplace_record_contact(uuid,text,text,text,text,text) to service_role;
+
+-- Atomic private-data purge. The same row lock used by contact creation ensures
+-- a request is either recorded before this purge and deleted here, or rejected.
+create or replace function public.marketplace_purge_listing_private_data(
+  p_listing_id uuid,
+  p_retention_cutoff timestamptz
+) returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_listing public.roofing_marketplace_listings%rowtype;
+begin
+  select * into v_listing
+    from public.roofing_marketplace_listings
+    where id = p_listing_id
+    for update;
+  if not found or v_listing.private_data_purged_at is not null
+     or coalesce(v_listing.retention_started_at, v_listing.expires_at) > p_retention_cutoff then
+    return false;
+  end if;
+
+  delete from public.roofing_marketplace_contacts where listing_id = p_listing_id;
+  update public.roofing_marketplace_listings
+    set contact_name = null, contact_email = null, contact_phone = null,
+        display_name = null, allow_email_contact = false, allow_phone_contact = false,
+        consent_to_contact = false, photo_paths = '{}',
+        private_data_purged_at = now(), updated_at = now()
+    where id = p_listing_id;
+  return true;
+end;
+$$;
+revoke all on function public.marketplace_purge_listing_private_data(uuid,timestamptz) from public, anon, authenticated;
+grant execute on function public.marketplace_purge_listing_private_data(uuid,timestamptz) to service_role;
