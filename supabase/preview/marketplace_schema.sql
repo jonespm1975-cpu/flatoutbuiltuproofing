@@ -53,6 +53,8 @@ alter table public.roofing_marketplace_listings
 alter table public.roofing_marketplace_listings
   drop constraint if exists roofing_marketplace_listings_check;
 alter table public.roofing_marketplace_listings
+  drop constraint if exists roofing_marketplace_contact_route_or_purged;
+alter table public.roofing_marketplace_listings
   add constraint roofing_marketplace_contact_route_or_purged
   check (allow_email_contact or allow_phone_contact or private_data_purged_at is not null);
 
