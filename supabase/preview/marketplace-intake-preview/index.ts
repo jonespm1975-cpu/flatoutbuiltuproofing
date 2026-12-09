@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
       return reply({ error: "Invalid submission" }, 400, headers); // honeypot
     const email = String(payload.email ?? "").trim().toLowerCase();
     const area = String(payload.area ?? "").trim().toUpperCase();
-    const description = String(payload.description ?? "").trim();
+    const description = String(payload.description ?? payload.skills ?? "").trim();
     const type = payload.type;
     if (!["customer_project", "company_workforce"].includes(type) ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
