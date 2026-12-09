@@ -41,6 +41,7 @@ checks = {
     "public cards use protected contact relay": 'fd.set("action","contact")' in preview and "listing_id" in preview,
     "preview clearly states backend is not deployed": "Do not submit real customer or personal information" in preview and "production services are not deployed" in preview,
     "moderation page is marked noindex": 'name="robots" content="noindex,nofollow"' in moderation,
+    "public marketplace and complete Leads prototypes are marked noindex": 'name="robots" content="noindex,nofollow"' in preview and 'name="robots" content="noindex,nofollow"' in Path("previews/complete-leads-solution.html").read_text(),
     "moderation UI calls owner-only queue and review actions": '"owner_list"' in moderation and '"review_listing"' in moderation,
     "moderation UI checks the authorised owner account": "OWNER_ID" in moderation and "user.id!==OWNER_ID" in moderation,
     "safe login return path is allowlisted": "'previews/marketplace-moderation.html'" in auth,
