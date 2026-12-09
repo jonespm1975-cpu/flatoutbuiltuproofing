@@ -7,6 +7,7 @@ on:
       - "supabase/migrations/20261209220000_roofing_marketplace_foundation.sql"
       - "supabase/functions/roofing-marketplace-api/index.ts"
       - "previews/roofing-marketplace.html"
+      - "previews/complete-leads-solution.html"
       - "previews/marketplace-moderation.html"
       - "auth.js"
       - "scripts/check-roofing-marketplace.py"
