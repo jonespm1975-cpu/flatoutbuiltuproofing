@@ -1,34 +1,55 @@
-# Roofing Marketplace — isolated implementation preview
+# Flat Out Roofing Marketplace — private-build preview (public branch)
 
 **Branch:** `marketplace-preview`  
-**Visibility:** Public GitHub repository / public preview branch  
-**Live status:** Not published to the live website  
-**Supabase:** Existing Free project; no paid branch or new project created
+**Repository visibility:** Public — this branch is isolated from `main`, but is not private to GitHub viewers.  
+**Live website:** Unchanged; nothing has been published to `main` or GitHub Pages.  
+**Supabase:** Existing Free project only; no paid branch, new project or production migration created.
 
-## What is in this preview
+## What this branch now contains
 
-- `marketplace-preview.html`: responsive black / carbon / antique-gold three-journey UI:
-  - customer guest project post, postcode area, description, photo selector and separate email + phone consent;
-  - larger-company workforce request for operatives, gangs, labourers and specialist subcontractors;
-  - worker/tradesperson availability profile with explicit discoverability and contact choices.
-- `supabase/preview/marketplace_schema.sql`: proposed private-schema tables, private photo bucket, deny-by-default browser access and atomic server-side rate limiter.
-- `supabase/preview/marketplace-intake-preview/index.ts`: draft server intake for customer requests, company workforce requests and trade profiles.
+- `marketplace-preview.html`: branded responsive marketplace page using the existing Flat Out logo and black / carbon / antique-gold styling.
+- `roofing-main-repair.js` and `index.html`: the Leads call-to-action on each of the four roofing discipline pages opens this marketplace preview. The existing homepage artwork and the live Leads card layout are not redesigned.
+- Four user journeys:
+  1. **Find roofing work** — example job cards with area and discipline filters.
+  2. **Post a roofing job** — guest form, outward postcode, short description, local photo previews and separate email / phone permissions.
+  3. **Find skilled labour** — larger-company requests for roofers, gangs, labourers, supervisors and specialist subcontractors.
+  4. **I'm available for work** — tradesperson profile with area, skills, availability and independent contact choices.
+- Customer phone/email and worker phone/email are not shown on public example cards. No full address is requested.
+- `supabase/preview/marketplace_schema.sql`: proposed private tables, private image bucket, aggregate usage-event schema, server-only write functions and a server-side rate limiter.
+- `supabase/preview/marketplace-intake-preview/index.ts`: proposed guest-intake Edge Function source with origin allow-list, input validation, contact-choice enforcement, honeypot and rate limiting.
+- `scripts/audit-marketplace-preview.mjs`: dependency-free source audit for the preview, integration link and key privacy boundaries.
 
-## Safety boundaries
+## What works in this preview
 
-Nothing in this branch changes `main`, GitHub Pages settings, the production website, the current Supabase schema, existing RLS policies, Storage buckets, Edge Functions, Stripe, Postmark, membership or course access.
+The page navigation, job filters, form validation, independent contact-method choices and local image previews work in the browser. The forms deliberately show a demonstration confirmation only; no information is saved, sent, uploaded or published.
 
-The HTML page is a visual/demo preview only. Its forms validate locally and show a demo confirmation; they do not call Supabase, save information, upload images or send email. The Edge Function is source code only and is not deployed. The SQL is a proposal only and has not been executed.
+The preview examples are labelled as sample records. They are not actual roofing jobs, applicants, workers or approved companies.
 
-The existing public repository contains source code. Customer contact details, job descriptions, worker details and photographs must remain in private Supabase storage/tables and must never be committed to GitHub.
+## What is staged but not live
 
-## Remaining before any live activation
+The SQL file has **not** been executed. The Edge Function has **not** been deployed. The preview page does not call the Edge Function. No new Supabase tables, policies, buckets, triggers or settings have been added to the live project.
 
-1. Complete secure signed photo-upload and photo-view flows for the private `marketplace-photos` bucket.
-2. Complete authenticated company/contractor discovery and contact hand-off, enforcing customer email **and** phone consent and each worker's chosen contact method.
-3. Add moderation, profile approval, retention/deletion controls, privacy notice wording and abuse reporting.
-4. Add automated tests for guest submissions, company requests, trade profiles, contact permissions, RLS denial, rate limits, invalid files and cross-user access.
-5. Configure only the required secrets and exact production origin after owner review.
-6. Review a full iPhone preview and obtain explicit approval before deployment.
+Before real use, the remaining implementation must add and test:
+1. Secure guest intake and email verification / anti-abuse controls in an isolated test environment.
+2. Authenticated, owner-approved company discovery and controlled customer contact, enforcing each customer's exact email / phone permissions.
+3. Approved trade-profile discovery and a two-way contact relay that honours each worker's chosen method.
+4. Private signed photo-upload and short-lived photo-view flows, with server-side file validation; the browser preview only validates and displays local files.
+5. Moderation, reporting, retention/deletion and audit controls, plus privacy notice / terms updates.
+6. Automated tests for RLS denial, unauthorised providers, consent mismatch, rate limits, file validation and cross-user access.
+7. Postmark delivery configuration using the already-approved Postmark service, after sender/domain settings are verified. No other email provider is introduced.
 
-No lead fees, payment collection, commission or automatic introduction is included. The marketplace records operational usage only; the owner is not responsible for arranging jobs.
+The staged usage table stores only event name, section, source category and timestamp; it does not store job descriptions, contact details or photographs. It is not recording live events yet. The live site's existing analytics and enquiry systems remain unchanged.
+
+## Safety and commercial boundaries
+
+- The existing `roofing_project_enquiries`, `community_trade_profiles` and `roofing_partner_registrations` foundations are not altered by this branch.
+- Existing Stripe, Postmark, membership, course access, authentication, security policies and live website remain unchanged.
+- No lead fee, payment, commission, job contract or automatic endorsement is introduced.
+- Businesses and workers must be approved before direct contact is activated. A directory listing is not proof of insurance, qualifications, right to work or competence.
+- Customer and worker personal data, job photographs and private messages must never be committed to this public repository.
+- No public home or business address is requested or displayed.
+
+## Review links
+
+- [Marketplace preview source](https://github.com/jonespm1975-cpu/flatoutbuiltuproofing/blob/marketplace-preview/marketplace-preview.html)
+- [Branch comparison with main](https://github.com/jonespm1975-cpu/flatoutbuiltuproofing/compare/main...marketplace-preview)
