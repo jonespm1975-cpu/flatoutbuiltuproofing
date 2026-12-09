@@ -55,7 +55,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .workspace-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:13px}
 .workspace-head h2{margin:4px 0 0;color:#fae2b0;font:italic 700 clamp(24px,4vw,34px) Georgia,serif}
 .workspace-head p{margin:4px 0 0;max-width:60ch;color:var(--muted);font-size:12px}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 18px}
 .tab{min-height:48px;padding:9px 8px;border:1px solid #8d6e3d;border-radius:8px;background:linear-gradient(140deg,#252017,#090909);color:#f1dfbd;font-size:13px;font-weight:750;cursor:pointer}
 .tab[aria-selected="true"]{background:linear-gradient(160deg,#f4dda6,#d1a45a 55%,#94652d);color:#160f06;border-color:#ffe2a1;box-shadow:0 0 15px #d6a54a3b}
 .panel[hidden]{display:none!important}
@@ -100,8 +100,8 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 .footer nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
 .footer a{color:#eed39c}
 .honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important}
-@media(max-width:800px){.hero{grid-template-columns:1fr}.hero-art{min-height:0}.hero-art img{max-height:210px}.nav{gap:6px 11px}.quick-grid{gap:9px}.quick-card{padding:13px}.quick-card h2{font-size:19px}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.security-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.shell{padding:10px 10px 22px}.header{align-items:flex-start;gap:9px}.brand{flex:0 0 125px}.brand img{max-height:60px}.header-right{gap:7px}.nav{max-width:215px;justify-content:flex-end}.nav a{font-size:10px}.preview-flag{font-size:8px;padding:4px 7px}.hero{margin-top:13px;padding:17px}.hero h1{font-size:clamp(34px,10vw,47px)}.hero-art img{aspect-ratio:1.8}.quick-grid{grid-template-columns:1fr}.quick-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 10px}.quick-icon{grid-row:1/4}.quick-card h2{margin:0}.quick-card p{margin:4px 0 7px}.quick-card .btn{grid-column:2;width:auto;justify-self:start}.metric-row{grid-template-columns:repeat(2,minmax(0,1fr))}.filters,.form-grid,.two-col{grid-template-columns:1fr}.field.full{grid-column:auto}.card-list{grid-template-columns:1fr}.info-strip{grid-template-columns:1fr}.security-grid{grid-template-columns:1fr}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tab{font-size:12px}.workspace{padding:10px}.panel{padding:12px}}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.hero-art{min-height:0}.hero-art img{max-height:210px}.nav{gap:6px 11px}.quick-grid{gap:9px}.quick-card{padding:13px}.quick-card h2{font-size:19px}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.security-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{padding:10px 10px 22px}.header{align-items:flex-start;gap:9px}.brand{flex:0 0 125px}.brand img{max-height:60px}.header-right{gap:7px}.nav{max-width:215px;justify-content:flex-end}.nav a{font-size:10px}.preview-flag{font-size:8px;padding:4px 7px}.hero{margin-top:13px;padding:17px}.hero h1{font-size:clamp(34px,10vw,47px)}.hero-art img{aspect-ratio:1.8}.quick-grid{grid-template-columns:1fr}.quick-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 10px}.quick-icon{grid-row:1/4}.quick-card h2{margin:0}.quick-card p{margin:4px 0 7px}.quick-card .btn{grid-column:2;width:auto;justify-self:start}.metric-row{grid-template-columns:repeat(2,minmax(0,1fr))}.filters,.form-grid,.two-col{grid-template-columns:1fr}.field.full{grid-column:auto}.card-list{grid-template-columns:1fr}.info-strip{grid-template-columns:1fr}.security-grid{grid-template-columns:1fr}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tab{font-size:12px}.workspace{padding:10px}.panel{padding:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -111,7 +111,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <a class="brand" href="index.html" aria-label="Flat Out Built-Up Roofing home"><img src="assets/flat-out-built-up-roofing-logo.svg" alt="Flat Out Built-Up Roofing — Training, Skills, Safety, Real Roofing" width="640" height="256"></a>
 <div class="header-right">
 <nav class="nav" aria-label="Marketplace navigation">
-<a href="index.html">Academy home</a><a href="#marketplace-workspace" data-open="jobs">Find work</a><a href="#marketplace-workspace" data-open="customer">Post a job</a><a href="#marketplace-workspace" data-open="labour">Find labour</a>
+<a href="index.html">Academy home</a><a href="#marketplace-workspace" data-open="jobs">Find work</a><a href="#marketplace-workspace" data-open="customer">Post a job</a><a href="#marketplace-workspace" data-open="contractors">Find a contractor</a><a href="#marketplace-workspace" data-open="labour">Find labour</a>
 </nav><span class="preview-flag">PREVIEW BUILD</span>
 </div>
 </header>
@@ -149,6 +149,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <div class="tabs" role="tablist" aria-label="Marketplace journeys">
 <button class="tab" type="button" role="tab" id="tab-jobs" aria-controls="panel-jobs" aria-selected="true" data-tab="jobs">Find roofing work</button>
 <button class="tab" type="button" role="tab" id="tab-customer" aria-controls="panel-customer" aria-selected="false" data-tab="customer">Post a roofing job</button>
+<button class="tab" type="button" role="tab" id="tab-contractors" aria-controls="panel-contractors" aria-selected="false" data-tab="contractors">Find a contractor</button>
 <button class="tab" type="button" role="tab" id="tab-labour" aria-controls="panel-labour" aria-selected="false" data-tab="labour">Find skilled labour</button>
 <button class="tab" type="button" role="tab" id="tab-worker" aria-controls="panel-worker" aria-selected="false" data-tab="worker">I'm available for work</button>
 </div>
@@ -169,6 +170,16 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <article class="listing" data-area="rg2" data-system="metal-sheet"><div class="listing-top"><span class="pill">Example listing</span><span class="pill">Industrial</span></div><h4>Metal roof maintenance</h4><p><b>Area:</b> RG2 · South</p><p><b>System:</b> Metal &amp; sheet</p><p><b>Work:</b> Planned maintenance opportunity</p><button class="btn secondary small" type="button" data-demo-contact="job">Preview contact route</button></article>
 </div>
 <p class="status" id="job-filter-status" role="status" aria-live="polite">Showing all four example listings.</p>
+</section>
+
+<section class="panel" id="panel-contractors" role="tabpanel" aria-labelledby="tab-contractors" hidden>
+<span class="kicker">Customer directory</span><h3>Find a roofing contractor</h3>
+<p class="intro">Browse example company cards by service and general region. The live directory will use owner-approved businesses and only the business contact routes each company has chosen to publish.</p>
+<div class="card-list">
+<article class="listing"><span class="pill">Example business · preview</span><h4>South Coast Flat Roofing</h4><p><b>Services:</b> Built-Up / felt roofing · liquid applied systems</p><p><b>Coverage:</b> Hampshire · South Coast</p><p class="small-note">Example company card. Not a real listing or verified recommendation.</p><button class="btn secondary small" type="button" data-demo-contact="contractor">Preview company contact</button></article>
+<article class="listing"><span class="pill">Example business · preview</span><h4>Southern Tile &amp; Slate</h4><p><b>Services:</b> Tile repairs · slate roofing · maintenance</p><p><b>Coverage:</b> Hampshire · Surrey · West Sussex</p><p class="small-note">Example company card. Not a real listing or verified recommendation.</p><button class="btn secondary small" type="button" data-demo-contact="contractor">Preview company contact</button></article>
+<article class="listing"><span class="pill">Example business · preview</span><h4>Metal Roof &amp; Cladding Team</h4><p><b>Services:</b> Metal and sheet roofing · cladding</p><p><b>Coverage:</b> South East England</p><p class="small-note">Example company card. Not a real listing or verified recommendation.</p><button class="btn secondary small" type="button" data-demo-contact="contractor">Preview company contact</button></article>
+</div>
 </section>
 
 <section class="panel" id="panel-customer" role="tabpanel" aria-labelledby="tab-customer" hidden>
@@ -221,6 +232,12 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <div class="form-actions"><button class="btn" type="submit">Preview workforce request</button><button class="btn secondary" type="reset">Clear form</button></div>
 <p class="status" id="company-status" role="status" aria-live="polite"></p>
 </form>
+<h3>Example tradespeople available</h3><p class="intro">Fictional profile cards to show how an approved company could find people who have chosen to be discoverable.</p>
+<div class="card-list">
+<article class="listing"><span class="pill">Sample profile · demo</span><h4>Built-Up Roofer</h4><p><b>Area:</b> PO / Hampshire</p><p><b>Availability:</b> Available now</p><p><b>Skills:</b> Built-up felt roofing · refurbishment</p><button class="btn secondary small" type="button" data-demo-contact="worker">Preview worker contact</button></article>
+<article class="listing"><span class="pill">Sample profile · demo</span><h4>Roofing Gang</h4><p><b>Area:</b> GU / Surrey &amp; Hampshire</p><p><b>Availability:</b> Within 2 weeks</p><p><b>Skills:</b> Flat roofing · site teams</p><button class="btn secondary small" type="button" data-demo-contact="worker">Preview worker contact</button></article>
+<article class="listing"><span class="pill">Sample profile · demo</span><h4>Roofing Labourer</h4><p><b>Area:</b> SO / Hampshire</p><p><b>Availability:</b> Available now</p><p><b>Skills:</b> General roofing support · materials handling</p><button class="btn secondary small" type="button" data-demo-contact="worker">Preview worker contact</button></article>
+</div>
 </section>
 
 <section class="panel" id="panel-worker" role="tabpanel" aria-labelledby="tab-worker" hidden>
@@ -245,11 +262,17 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <div class="form-actions"><button class="btn" type="submit">Preview my trade profile</button><button class="btn secondary" type="reset">Clear form</button></div>
 <p class="status" id="worker-status" role="status" aria-live="polite"></p>
 </form>
+<h3>Example company work requests</h3><p class="intro">Workers can browse example company opportunities and choose to contact the company through the contact methods shown on its approved listing.</p>
+<div class="card-list">
+<article class="listing"><span class="pill">Sample opportunity · demo</span><h4>Two Built-Up Roofers Required</h4><p><b>Area:</b> PO / Hampshire</p><p><b>Start:</b> Immediate · <b>Duration:</b> 1–2 weeks</p><p><b>Skills:</b> Flat roofing refurbishment experience</p><button class="btn secondary small" type="button" data-demo-contact="company">Preview company contact</button></article>
+<article class="listing"><span class="pill">Sample opportunity · demo</span><h4>Roofing Operative / Mate</h4><p><b>Area:</b> GU / Surrey</p><p><b>Start:</b> Within 2 weeks · <b>Duration:</b> Several weeks</p><p><b>Skills:</b> General roofing support and safe site working</p><button class="btn secondary small" type="button" data-demo-contact="company">Preview company contact</button></article>
+</div>
 </section>
 </section>
 
 <section class="security" id="direct-contact" aria-labelledby="contact-title">
 <h3 id="contact-title">Direct contact — with control and consent</h3>
+<p class="small-note" id="contact-preview-status" role="status" aria-live="polite">Contact actions in this preview are demonstrations only.</p>
 <div class="security-grid">
 <p><strong>Customers → contractors</strong><br>Customers can contact a listed business directly using its published business contact details, or ask approved providers to contact them through the chosen channels.</p>
 <p><strong>Contractors → customers</strong><br>Only approved participating businesses can respond to a job. Customer email and phone details are not shown on public job cards; contact follows the customer's recorded choices.</p>
@@ -408,7 +431,8 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 
   document.querySelectorAll("[data-demo-contact]").forEach(function(button){
     button.addEventListener("click",function(){
-      window.alert("Preview only. In the live marketplace, this action will connect through an approved business/contact route and the contact permissions selected by the customer.");
+      var note=document.getElementById("contact-preview-status");
+      if(note)note.textContent="Preview only. In the live marketplace, this contact route will connect through an approved company or opted-in trade profile, using only the contact permissions selected by the people involved. No message has been sent.";
     });
   });
 })();
