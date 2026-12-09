@@ -175,7 +175,7 @@ Deno.serve(async (req: Request) => {
     const kind = clean(form.get("listing_type"), 24);
     if (!["project", "vacancy", "tradesperson"].includes(kind)) return json(400, { error: "Choose a valid listing type." });
     const { data, error } = await admin.from("roofing_marketplace_listings")
-      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,photo_paths,allow_email_contact,allow_phone_contact,created_at")
+      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,photo_paths,allow_email_contact,allow_phone_contact,created_at")
       .eq("listing_type", kind).eq("status", "approved").gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false }).limit(50);
     if (error) return json(503, { error: "Listings are temporarily unavailable." });
