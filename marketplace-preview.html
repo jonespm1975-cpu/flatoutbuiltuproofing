@@ -185,24 +185,27 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <section class="panel" id="panel-customer" role="tabpanel" aria-labelledby="tab-customer" hidden>
 <span class="kicker">02 / Customer project post</span><h3>Post a roofing job</h3>
 <p class="intro">No account required in the planned customer journey. Use an outward postcode area only — do not enter a full home address. Your contact details stay private and are shared only in line with your choices.</p>
-<form id="customer-form" novalidate>
+<form id="customer-form" novalidate><input type="hidden" name="action" value="create_project">
 <div class="form-grid">
-<div class="field"><label for="customer-roof">Roofing discipline</label><select id="customer-roof" required><option value="built-up">Built-Up / flat roofing</option><option value="tile-slate">Tile &amp; slate roofing</option><option value="metal-sheet">Metal &amp; sheet roofing</option><option value="liquid-applied">Liquid applied roofing</option><option value="other">Other roofing work</option></select></div>
-<div class="field"><label for="customer-property">Project type</label><select id="customer-property"><option>Residential</option><option>Commercial</option><option>Industrial</option><option>Public sector</option><option>Other</option></select></div>
-<div class="field"><label for="customer-area">UK postcode area / district</label><input id="customer-area" required maxlength="8" placeholder="e.g. PO7 or GU34" autocomplete="postal-code"></div>
-<div class="field"><label for="customer-timescale">When is the work needed?</label><select id="customer-timescale"><option>As soon as possible</option><option>Within 4 weeks</option><option>1–3 months</option><option>Planning / tender stage</option></select></div>
-<div class="field full"><label for="customer-description">Short description of the work</label><textarea id="customer-description" required minlength="10" maxlength="1200" placeholder="Describe the roof, the work needed and any useful access or timing information. Do not include your full address or sensitive details."></textarea></div>
-<div class="field full"><label for="customer-photos">Roof photographs (optional)</label><input id="customer-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="small-note">Preview limits: up to 4 images, JPEG / PNG / WebP, 5 MB per image. The live version will use private storage; this preview does not upload anything.</span><div class="photo-grid" id="customer-photo-preview" aria-live="polite"></div></div>
-<div class="field"><label for="customer-email">Contact email</label><input id="customer-email" type="email" required maxlength="254" placeholder="you@example.com" autocomplete="email"></div>
-<div class="field"><label for="customer-phone">Contact phone (optional)</label><input id="customer-phone" type="tel" maxlength="30" placeholder="Your preferred number" autocomplete="tel"></div>
+<div class="field full"><label for="customer-headline">Project headline</label><input id="customer-headline" name="headline" required minlength="5" maxlength="120" placeholder="e.g. Flat roof replacement"></div>
+<div class="field"><label for="customer-roof">Roofing discipline</label><select id="customer-roof" name="category" required><option value="built-up">Built-Up / flat roofing</option><option value="tile-slate">Tile &amp; slate roofing</option><option value="metal-sheet">Metal &amp; sheet roofing</option><option value="liquid-applied">Liquid applied roofing</option><option value="other">Other roofing work</option></select></div>
+<div class="field"><label for="customer-property">Project type</label><select id="customer-property" name="property_type"><option>Residential</option><option>Commercial</option><option>Industrial</option><option>Public sector</option><option>Other</option></select></div>
+<div class="field"><label for="customer-area">UK postcode area / district</label><input id="customer-area" name="area" required maxlength="8" placeholder="e.g. PO7 or GU34" autocomplete="postal-code"></div>
+<div class="field"><label for="customer-timescale">When is the work needed?</label><select id="customer-timescale" name="timescale"><option>As soon as possible</option><option>Within 4 weeks</option><option>1–3 months</option><option>Planning / tender stage</option></select></div>
+<div class="field full"><label for="customer-description">Short description of the work</label><textarea id="customer-description" name="description" required minlength="10" maxlength="1200" placeholder="Describe the roof, the work needed and any useful access or timing information. Do not include your full address or sensitive details."></textarea></div>
+<div class="field full"><label for="customer-photos">Roof photographs (optional)</label><input id="customer-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="small-note">Preview limits: up to 4 images, JPEG / PNG / WebP, 5 MB per image. The live version will use private storage; this preview does not upload anything.</span><div class="photo-grid" id="customer-photo-preview" aria-live="polite"></div></div>
+<div class="field"><label for="customer-contact-name">Your name (private)</label><input id="customer-contact-name" name="contact_name" required minlength="2" maxlength="100" autocomplete="name"></div>
+<div class="field"><label for="customer-email">Contact email</label><input id="customer-email" name="contact_email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email"></div>
+<div class="field"><label for="customer-phone">Contact phone (optional)</label><input id="customer-phone" name="contact_phone" type="tel" maxlength="30" placeholder="Your preferred number" autocomplete="tel"></div>
 </div>
 <div class="checkbox-list">
-<label><input type="checkbox" id="customer-email-ok" checked> Approved contractors may email me about this specific project.</label>
-<label><input type="checkbox" id="customer-phone-ok"> Approved contractors may phone or text me about this specific project.</label>
+<label><input type="checkbox" id="customer-email-ok" name="allow_email_contact" value="true"> Approved contractors may email me about this specific project.</label>
+<label><input type="checkbox" id="customer-phone-ok" name="allow_phone_contact" value="true"> Approved contractors may phone or text me about this specific project.</label>
+<label><input type="checkbox" id="customer-publish-ok" name="consent_to_publish" value="true" required> I agree that the project summary and selected photographs may be shown publicly after review, without my private contact details.</label>
 <label><input type="checkbox" id="customer-privacy-ok" required> I have read the privacy information and agree to my details being used to handle this project request.</label>
 <label><input type="checkbox" id="customer-accuracy-ok" required> I confirm I am entitled to share these project details and photographs.</label>
 </div>
-<input class="honeypot" id="customer-website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+<input class="honeypot" id="customer-website" name="website_confirm" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="form-actions"><button class="btn" type="submit">Preview my job post</button><button class="btn secondary" type="reset">Clear form</button></div>
 <p class="status" id="customer-status" role="status" aria-live="polite"></p>
 </form>
@@ -211,22 +214,25 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <section class="panel" id="panel-labour" role="tabpanel" aria-labelledby="tab-labour" hidden>
 <span class="kicker">03 / Company workforce request</span><h3>Find skilled labour and roofing trades</h3>
 <p class="intro">For larger roofing contractors and companies sourcing operatives, skilled roofers, labourers, gangs, supervisors or specialist subcontractors.</p>
-<form id="company-form" novalidate>
+<form id="company-form" novalidate><input type="hidden" name="action" value="create_vacancy">
 <div class="form-grid">
-<div class="field"><label for="company-name">Company name</label><input id="company-name" required minlength="2" maxlength="100"></div>
-<div class="field"><label for="company-area">Work location / outward postcode</label><input id="company-area" required maxlength="8" placeholder="e.g. PO7, GU34 or SO"></div>
-<div class="field"><label for="company-people">People required</label><select id="company-people"><option>Skilled flat roofers</option><option>General roofing operatives</option><option>Roofing gang / team</option><option>Labourers / mates</option><option>Site supervisors / forepersons</option><option>Specialist subcontractors</option><option>Multiple roles</option></select></div>
-<div class="field"><label for="company-headcount">Number of people</label><select id="company-headcount"><option>1</option><option>2–3</option><option>4–6</option><option>7–10</option><option>10+</option></select></div>
-<div class="field"><label for="company-start">Start date</label><select id="company-start"><option>Immediate</option><option>Within 2 weeks</option><option>Within a month</option><option>Future project / ongoing</option></select></div>
-<div class="field"><label for="company-duration">Duration</label><select id="company-duration"><option>1–3 days</option><option>1–2 weeks</option><option>Several weeks</option><option>Long-term / ongoing</option></select></div>
-<div class="field full"><label for="company-skills">Skills, systems or experience required</label><textarea id="company-skills" required minlength="10" maxlength="1000" placeholder="Describe the roofing systems, experience, training or site requirements. Include any relevant engagement details."></textarea></div>
-<div class="field"><label for="company-email">Business email</label><input id="company-email" type="email" required maxlength="254" autocomplete="email"></div>
-<div class="field"><label for="company-phone">Business phone (optional)</label><input id="company-phone" type="tel" maxlength="30" autocomplete="tel"></div>
+<div class="field full"><label for="company-headline">Vacancy headline</label><input id="company-headline" name="headline" required minlength="5" maxlength="120" placeholder="e.g. Flat roofing operatives required"></div>
+<div class="field"><label for="company-name">Company name</label><input id="company-name" name="company_name" required minlength="2" maxlength="100"></div>
+<div class="field"><label for="company-area">Work location / outward postcode</label><input id="company-area" name="area" required maxlength="8" placeholder="e.g. PO7, GU34 or SO"></div>
+<div class="field"><label for="company-people">People required</label><select id="company-people" name="people_type"><option>Skilled flat roofers</option><option>General roofing operatives</option><option>Roofing gang / team</option><option>Labourers / mates</option><option>Site supervisors / forepersons</option><option>Specialist subcontractors</option><option>Multiple roles</option></select></div>
+<div class="field"><label for="company-headcount">Number of people</label><select id="company-headcount" name="headcount"><option>1</option><option>2–3</option><option>4–6</option><option>7–10</option><option>10+</option></select></div>
+<div class="field"><label for="company-start">Start date</label><select id="company-start" name="timescale"><option>Immediate</option><option>Within 2 weeks</option><option>Within a month</option><option>Future project / ongoing</option></select></div>
+<div class="field"><label for="company-duration">Duration</label><select id="company-duration" name="duration"><option>1–3 days</option><option>1–2 weeks</option><option>Several weeks</option><option>Long-term / ongoing</option></select></div>
+<div class="field full"><label for="company-skills">Skills, systems or experience required</label><textarea id="company-skills" name="description" required minlength="10" maxlength="1000" placeholder="Describe the roofing systems, experience, training or site requirements. Include any relevant engagement details."></textarea></div>
+<div class="field"><label for="company-email">Business email</label><input id="company-email" name="contact_email" type="email" maxlength="254" autocomplete="email"></div>
+<div class="field"><label for="company-phone">Business phone (optional)</label><input id="company-phone" name="contact_phone" type="tel" maxlength="30" autocomplete="tel"></div>
 </div>
+<div class="field"><label for="company-contact-name">Contact name (private)</label><input id="company-contact-name" name="contact_name" required minlength="2" maxlength="100" autocomplete="name"></div>
 <div class="checkbox-list">
 <label><input type="checkbox" id="company-authorised" required> I am authorised to post this workforce requirement on behalf of the company.</label>
-<label><input type="checkbox" id="company-email-ok" checked> Available tradespeople may email our business about this requirement.</label>
-<label><input type="checkbox" id="company-phone-ok"> Available tradespeople may phone our business about this requirement.</label>
+<label><input type="checkbox" id="company-email-ok" name="allow_email_contact" value="true"> Available tradespeople may email our business about this requirement.</label>
+<label><input type="checkbox" id="company-phone-ok" name="allow_phone_contact" value="true"> Available tradespeople may phone our business about this requirement.</label>
+<label><input type="checkbox" id="company-publish-ok" name="consent_to_publish" value="true" required> I agree to publish this company vacancy after review.</label>
 <label><input type="checkbox" id="company-privacy-ok" required> I agree to the marketplace privacy and contact rules.</label>
 </div>
 <div class="form-actions"><button class="btn" type="submit">Preview workforce request</button><button class="btn secondary" type="reset">Clear form</button></div>
@@ -243,20 +249,23 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <section class="panel" id="panel-worker" role="tabpanel" aria-labelledby="tab-worker" hidden>
 <span class="kicker">04 / Trade availability profile</span><h3>Let companies know you're available</h3>
 <p class="intro">Create an optional availability profile. Only your display name, skills, general work area and availability are intended for approved company discovery. Your email and phone stay private.</p>
-<form id="worker-form" novalidate>
+<form id="worker-form" novalidate><input type="hidden" name="action" value="create_tradesperson">
 <div class="form-grid">
-<div class="field"><label for="worker-name">Display name / trading name</label><input id="worker-name" required minlength="2" maxlength="80"></div>
-<div class="field"><label for="worker-trade">Main trade</label><select id="worker-trade"><option>Built-Up / felt roofer</option><option>Tile &amp; slate roofer</option><option>Metal &amp; sheet roofer</option><option>Liquid applied specialist</option><option>General roofing operative</option><option>Labourer / mate</option><option>Supervisor / foreperson</option><option>Specialist subcontractor</option></select></div>
-<div class="field"><label for="worker-area">General work area</label><input id="worker-area" required maxlength="8" placeholder="e.g. PO, GU or SO"></div>
-<div class="field"><label for="worker-availability">Availability</label><select id="worker-availability"><option>Available now</option><option>Available within 2 weeks</option><option>Available next month</option><option>Occasional / weekends</option><option>Future availability</option></select></div>
-<div class="field full"><label for="worker-skills">Experience and skills</label><textarea id="worker-skills" required minlength="10" maxlength="1000" placeholder="Systems worked on, experience, training, tickets and the type of work you are looking for."></textarea></div>
-<div class="field"><label for="worker-email">Contact email</label><input id="worker-email" type="email" required maxlength="254" autocomplete="email"></div>
-<div class="field"><label for="worker-phone">Contact phone (optional)</label><input id="worker-phone" type="tel" maxlength="30" autocomplete="tel"></div>
+<div class="field full"><label for="worker-headline">Profile headline</label><input id="worker-headline" name="headline" required minlength="5" maxlength="120" placeholder="e.g. Experienced built-up felt roofer available"></div>
+<div class="field"><label for="worker-name">Public display name / trading name</label><input id="worker-name" name="display_name" required minlength="2" maxlength="80"></div>
+<div class="field"><label for="worker-trade">Main trade</label><select id="worker-trade" name="category"><option>Built-Up / felt roofer</option><option>Tile &amp; slate roofer</option><option>Metal &amp; sheet roofer</option><option>Liquid applied specialist</option><option>General roofing operative</option><option>Labourer / mate</option><option>Supervisor / foreperson</option><option>Specialist subcontractor</option></select></div>
+<div class="field"><label for="worker-area">General work area</label><input id="worker-area" name="area" required maxlength="8" placeholder="e.g. PO, GU or SO"></div>
+<div class="field"><label for="worker-availability">Availability</label><select id="worker-availability" name="availability"><option>Available now</option><option>Available within 2 weeks</option><option>Available next month</option><option>Occasional / weekends</option><option>Future availability</option></select></div>
+<div class="field full"><label for="worker-skills">Experience and skills</label><textarea id="worker-skills" name="description" required minlength="10" maxlength="1000" placeholder="Systems worked on, experience, training, tickets and the type of work you are looking for."></textarea></div>
+<div class="field"><label for="worker-email">Contact email</label><input id="worker-email" name="contact_email" type="email" maxlength="254" autocomplete="email"></div>
+<div class="field"><label for="worker-phone">Contact phone (optional)</label><input id="worker-phone" name="contact_phone" type="tel" maxlength="30" autocomplete="tel"></div>
 </div>
+<div class="field"><label for="worker-contact-name">Contact name (private)</label><input id="worker-contact-name" name="contact_name" required minlength="2" maxlength="100" autocomplete="name"></div>
+<div class="field"><label for="worker-skills-list">Skills (optional, comma-separated)</label><input id="worker-skills-list" name="skills" maxlength="600" placeholder="Built-up felt, detailing, roof maintenance"></div>
 <div class="checkbox-list">
-<label><input type="checkbox" id="worker-discoverable" required> I choose to make this profile discoverable to approved roofing companies.</label>
-<label><input type="checkbox" id="worker-email-ok" checked> Approved companies may email me about suitable work.</label>
-<label><input type="checkbox" id="worker-phone-ok"> Approved companies may phone or text me about suitable work.</label>
+<label><input type="checkbox" id="worker-discoverable" name="consent_to_publish" value="true" required> I choose to make this profile discoverable to approved roofing companies.</label>
+<label><input type="checkbox" id="worker-email-ok" name="allow_email_contact" value="true"> Approved companies may email me about suitable work.</label>
+<label><input type="checkbox" id="worker-phone-ok" name="allow_phone_contact" value="true"> Approved companies may phone or text me about suitable work.</label>
 <label><input type="checkbox" id="worker-accuracy" required> I confirm this profile is accurate and agree to the privacy terms.</label>
 </div>
 <div class="form-actions"><button class="btn" type="submit">Preview my trade profile</button><button class="btn secondary" type="reset">Clear form</button></div>
