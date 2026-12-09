@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
-import { getMarketplacePhotoPaths, isMarketplaceRetentionEligible, isMarketplaceRetentionSecretValid, MARKETPLACE_RETENTION_WINDOW_MS } from "./retention.ts";
+import { getMarketplacePhotoPaths, isMarketplaceRetentionEligible, isMarketplaceRetentionSecretValid, MARKETPLACE_RETENTION_WINDOW_MS, MARKETPLACE_RATE_LIMIT_RETENTION_MS } from "./retention.ts";
 
 const SITE_ORIGIN = "https://flatoutbuiltuproofing.co.uk";
 const BUCKET = "roofing-marketplace-private";
@@ -21,8 +21,11 @@ const clean = (value: unknown, max: number) => String(value ?? "").trim().slice(
 const emailOk = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
-async function sha256(value: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+async function hmacSha256(secret: string, value: string) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 function validImage(bytes: Uint8Array, mime: string) {
@@ -119,6 +122,10 @@ Deno.serve(async (req: Request) => {
       p_cutoff: cutoff, p_limit: 500,
     });
     if (candidateError) return json(503, { error: "Retention candidates could not be checked." });
+    const { data: rateLimitsPruned, error: rateCleanupError } = await admin.rpc("marketplace_prune_rate_limits", {
+      p_before: new Date(Date.now() - MARKETPLACE_RATE_LIMIT_RETENTION_MS).toISOString(),
+    });
+    if (rateCleanupError) return json(503, { error: "Temporary traffic-protection data could not be cleaned up." });
 
     let purged = 0;
     let skipped = 0;
@@ -141,7 +148,7 @@ Deno.serve(async (req: Request) => {
       if (scrubError) { skipped++; continue; }
       purged++;
     }
-    return json(200, { processed: purged, skipped, policy_days: 7 });
+    return json(200, { processed: purged, skipped, policy_days: 7, rate_limit_fingerprints_removed: Number(rateLimitsPruned) || 0 });
   }
 
   // All public browser actions require the trusted client IP supplied by Supabase's
@@ -150,7 +157,7 @@ Deno.serve(async (req: Request) => {
   const ip = req.headers.get("cf-connecting-ip") || "";
   if (!ip) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
 
-  const rateKey = await sha256(action + ":" + ip);
+  const rateKey = await hmacSha256(serviceKey, action + ":" + ip);
   const limits: Record<string, [number, number]> = {
     create_project: [4, 3600], create_vacancy: [4, 3600], create_tradesperson: [4, 3600],
     contact: [12, 3600], list: [90, 60], owner_list: [30, 60], review_listing: [30, 60],
