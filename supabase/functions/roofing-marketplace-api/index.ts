@@ -34,16 +34,21 @@ async function sendPostmark(to: string, replyTo: string, subject: string, textBo
   const token = Deno.env.get("POSTMARK_SERVER_TOKEN");
   const from = Deno.env.get("POSTMARK_FROM_EMAIL");
   if (!token || !from) return { configured: false, sent: false };
-  const response = await fetch("https://api.postmarkapp.com/email", {
-    method: "POST",
-    headers: { "X-Postmark-Server-Token": token, "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({
-      From: from, To: to, ReplyTo: replyTo, Subject: subject, TextBody: textBody,
-      HtmlBody: "<p>" + escapeHtml(textBody).replace(/\n/g, "<br>") + "</p>",
-      MessageStream: Deno.env.get("POSTMARK_MESSAGE_STREAM") || "outbound",
-    }),
-  });
-  return { configured: true, sent: response.ok };
+  try {
+    const response = await fetch("https://api.postmarkapp.com/email", {
+      method: "POST",
+      headers: { "X-Postmark-Server-Token": token, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        From: from, To: to, ReplyTo: replyTo, Subject: subject, TextBody: textBody,
+        HtmlBody: "<p>" + escapeHtml(textBody).replace(/\n/g, "<br>") + "</p>",
+        MessageStream: Deno.env.get("POSTMARK_MESSAGE_STREAM") || "outbound",
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return { configured: true, sent: response.ok };
+  } catch {
+    return { configured: true, sent: false };
+  }
 }
 async function getMarketplaceOwner(req: Request, admin: { auth: { getUser: (token: string) => Promise<{ data: { user: { id: string } | null }; error: unknown }> } }) {
   const bearer = req.headers.get("authorization") || "";
@@ -81,7 +86,11 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return json(503, { error: "Marketplace service is not configured." });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "unavailable";
+  // Supabase's hosted Edge gateway supplies cf-connecting-ip. Do not fall back to
+  // x-real-ip or x-forwarded-for: caller-supplied proxy headers can be spoofed.
+  // This uses Supabase managed ingress; it does not require a customer Cloudflare account.
+  const ip = req.headers.get("cf-connecting-ip") || "";
+  if (!ip) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
   let form: FormData;
   let action = "";
   try {
