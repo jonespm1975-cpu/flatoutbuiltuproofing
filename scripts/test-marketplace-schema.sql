@@ -108,9 +108,9 @@ BEGIN
    RAISE EXCEPTION 'moderation transition and audit were not atomic';
  END IF;
 END;
-$;
+$$;
 -- A contact made while the listing is approved must be recorded.
-DO $
+DO $contact_test$
 DECLARE v_contact_id uuid;
 BEGIN
  v_contact_id := public.marketplace_record_contact(
@@ -119,7 +119,7 @@ BEGIN
  );
  IF v_contact_id IS NULL THEN RAISE EXCEPTION 'approved listing contact was not recorded'; END IF;
 END;
-$;
+$contact_test$;
 SELECT public.marketplace_review_listing(
  (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
  'closed','00000000-0000-0000-0000-000000000001'
