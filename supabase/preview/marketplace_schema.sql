@@ -202,3 +202,22 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Aggregate activity only. No IP addresses, contact details, job text, user IDs or photos.
+create table if not exists public.roofing_marketplace_usage_events (
+  id bigint generated always as identity primary key,
+  event_name text not null check (event_name in (
+    'marketplace_view','job_search','job_post_started','job_post_completed',
+    'workforce_request_started','workforce_request_completed',
+    'trade_profile_started','trade_profile_completed','contact_route_opened'
+  )),
+  section text check (section is null or section in ('jobs','customer','labour','worker','directory')),
+  source_category text not null default 'Unknown'
+    check (source_category in ('Search','Social','Referral','Direct','Unknown')),
+  occurred_at timestamptz not null default now()
+);
+create index if not exists roofing_marketplace_usage_events_time
+  on public.roofing_marketplace_usage_events (occurred_at desc, event_name);
+alter table public.roofing_marketplace_usage_events enable row level security;
+revoke all on public.roofing_marketplace_usage_events from public, anon, authenticated;
+grant select, insert on public.roofing_marketplace_usage_events to service_role;
