@@ -40,7 +40,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check the staged Edge Function
-        run: deno check supabase/preview/marketplace-intake-preview/index.ts
+        run: deno check --config supabase/preview/marketplace-intake-preview/deno.json supabase/preview/marketplace-intake-preview/index.ts
 
   disposable-database:
     name: Private schema and role-permission tests
