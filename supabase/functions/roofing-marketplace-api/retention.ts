@@ -5,6 +5,15 @@ export const MARKETPLACE_RATE_LIMIT_RETENTION_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHOTO_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/i;
 
+export async function marketplaceHmacSha256(secret: string, value: string): Promise<string> {
+  if (!secret) throw new Error("A non-empty HMAC key is required.");
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function isMarketplaceRetentionSecretValid(expected: string, supplied: string): boolean {
   if (!expected) return false;
   let difference = expected.length ^ supplied.length;
