@@ -89,9 +89,10 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return json(503, { error: "Marketplace service is not configured." });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  // Supabase's hosted Edge gateway supplies cf-connecting-ip. Do not fall back to
-  // x-real-ip or x-forwarded-for: caller-supplied proxy headers can be spoofed.
-  // This uses Supabase managed ingress; it does not require a customer Cloudflare account.
+  // Only use cf-connecting-ip after a forged-header probe has verified the hosted
+  // Supabase ingress overwrites caller input. Supabase logs capture this header, but
+  // that alone is not a documented sanitisation guarantee. Fail closed until verified.
+  // Never fall back to x-real-ip or x-forwarded-for.
   let form: FormData;
   let action = "";
   try {
@@ -154,8 +155,11 @@ Deno.serve(async (req: Request) => {
 
   // User-facing actions are rate-limited using trusted Supabase ingress IP.
   // Scheduled retention authenticates with its own secret, not a browser IP header.
-  const ip = req.headers.get("cf-connecting-ip") || "";
-  if (!ip) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
+  if (Deno.env.get("MARKETPLACE_TRUSTED_IP_HEADER_VERIFIED") !== "true") {
+    return json(503, { error: "Traffic protection has not passed its hosted ingress verification." });
+  }
+  const ip = (req.headers.get("cf-connecting-ip") || "").trim();
+  if (!ip || ip.length > 64) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
   const ratePepper = Deno.env.get("MARKETPLACE_RATE_LIMIT_PEPPER") || "";
   if (!ratePepper) return json(503, { error: "Traffic protection is not configured." });
   const rateKey = await sha256(ratePepper + ":" + action + ":" + ip);
