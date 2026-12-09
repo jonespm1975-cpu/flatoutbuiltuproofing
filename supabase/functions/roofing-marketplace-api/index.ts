@@ -45,6 +45,19 @@ async function sendPostmark(to: string, replyTo: string, subject: string, textBo
   });
   return { configured: true, sent: response.ok };
 }
+async function getMarketplaceOwner(req: Request, admin: ReturnType<typeof createClient>) {
+  const bearer = req.headers.get("authorization") || "";
+  const token = bearer.startsWith("Bearer ") ? bearer.slice(7).trim() : "";
+  const ownerId = Deno.env.get("MARKETPLACE_OWNER_USER_ID") || "";
+  if (!ownerId) return { user: null, status: 503, message: "Owner moderation is not configured." };
+  if (!token || token.length < 40) return { user: null, status: 401, message: "Owner authentication is required." };
+  const { data, error } = await admin.auth.getUser(token);
+  if (error || !data.user || data.user.id !== ownerId) {
+    return { user: null, status: 403, message: "Only the authorised marketplace owner can access moderation." };
+  }
+  return { user: data.user, status: 200, message: "" };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (origin && origin !== SITE_ORIGIN) return json(403, { error: "This marketplace endpoint is only available from the official website." });
@@ -91,7 +104,7 @@ Deno.serve(async (req: Request) => {
   const rateKey = await sha256(action + ":" + ip);
   const limits: Record<string, [number, number]> = {
     create_project: [4, 3600], create_vacancy: [4, 3600], create_tradesperson: [4, 3600],
-    contact: [12, 3600], list: [90, 60], review_listing: [30, 60],
+    contact: [12, 3600], list: [90, 60], owner_list: [30, 60], review_listing: [30, 60],
   };
   const limit = limits[action];
   if (!limit) return json(400, { error: "Unknown marketplace action." });
@@ -117,6 +130,26 @@ Deno.serve(async (req: Request) => {
         if (signed?.signedUrl) photos.push(signed.signedUrl);
       }
       listings.push({ ...item, photo_paths: undefined, photos });
+    }
+    return json(200, { listings });
+  }
+
+  if (action === "owner_list") {
+    const owner = await getMarketplaceOwner(req, admin);
+    if (!owner.user) return json(owner.status, { error: owner.message });
+    const { data, error } = await admin.from("roofing_marketplace_listings")
+      .select("id,listing_type,headline,category,area,description,timescale,availability,skills,company_name,contact_name,contact_email,photo_paths,created_at")
+      .eq("status", "pending").order("created_at", { ascending: true }).limit(100);
+    if (error) return json(503, { error: "The moderation queue is temporarily unavailable." });
+    const listings = [];
+    for (const item of data ?? []) {
+      const photos = [];
+      for (const path of (item.photo_paths ?? []).slice(0, MAX_FILES)) {
+        const { data: signed } = await admin.storage.from(BUCKET).createSignedUrl(path, 300);
+        if (signed?.signedUrl) photos.push(signed.signedUrl);
+      }
+      const { photo_paths: _privatePaths, ...ownerListing } = item;
+      listings.push({ ...ownerListing, photos });
     }
     return json(200, { listings });
   }
@@ -153,19 +186,14 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === "review_listing") {
-    const bearer = req.headers.get("authorization") || "";
-    const token = bearer.startsWith("Bearer ") ? bearer.slice(7).trim() : "";
-    const ownerId = Deno.env.get("MARKETPLACE_OWNER_USER_ID") || "";
-    if (!token || token.length < 40 || !ownerId) return json(401, { error: "Owner authentication is required." });
-    const { data: authData, error: authError } = await admin.auth.getUser(token);
-    if (authError || !authData.user || authData.user.id !== ownerId)
-      return json(403, { error: "Only the authorised marketplace owner can moderate listings." });
+    const owner = await getMarketplaceOwner(req, admin);
+    if (!owner.user) return json(owner.status, { error: owner.message });
     const listingId = clean(form.get("listing_id"), 64);
     const newStatus = clean(form.get("new_status"), 16);
     if (!/^[0-9a-f-]{36}$/i.test(listingId) || !["approved", "rejected", "closed"].includes(newStatus))
       return json(400, { error: "Choose a valid listing and moderation action." });
     const { data: reviewed, error: reviewError } = await admin.rpc("marketplace_review_listing", {
-      p_listing_id: listingId, p_new_status: newStatus, p_actor_user_id: authData.user.id,
+      p_listing_id: listingId, p_new_status: newStatus, p_actor_user_id: owner.user.id,
     });
     if (reviewError) return json(503, { error: "The moderation action could not be saved." });
     if (reviewed !== true) return json(409, { error: "This listing has changed or is not eligible for that action." });
