@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
   const rateKey = await sha256(action + ":" + ip);
   const limits: Record<string, [number, number]> = {
     create_project: [4, 3600], create_vacancy: [4, 3600], create_tradesperson: [4, 3600],
-    contact: [12, 3600], list: [90, 60],
+    contact: [12, 3600], list: [90, 60], review_listing: [30, 60],
   };
   const limit = limits[action];
   if (!limit) return json(400, { error: "Unknown marketplace action." });
@@ -150,6 +150,26 @@ Deno.serve(async (req: Request) => {
         : mail.configured ? "Your message was recorded, but email delivery failed. Please try again later."
         : "Your message is safely recorded, but direct email delivery is not yet configured.",
     });
+  }
+
+  if (action === "review_listing") {
+    const bearer = req.headers.get("authorization") || "";
+    const token = bearer.startsWith("Bearer ") ? bearer.slice(7).trim() : "";
+    const ownerId = Deno.env.get("MARKETPLACE_OWNER_USER_ID") || "";
+    if (!token || token.length < 40 || !ownerId) return json(401, { error: "Owner authentication is required." });
+    const { data: authData, error: authError } = await admin.auth.getUser(token);
+    if (authError || !authData.user || authData.user.id !== ownerId)
+      return json(403, { error: "Only the authorised marketplace owner can moderate listings." });
+    const listingId = clean(form.get("listing_id"), 64);
+    const newStatus = clean(form.get("new_status"), 16);
+    if (!/^[0-9a-f-]{36}$/i.test(listingId) || !["approved", "rejected", "closed"].includes(newStatus))
+      return json(400, { error: "Choose a valid listing and moderation action." });
+    const { data: reviewed, error: reviewError } = await admin.rpc("marketplace_review_listing", {
+      p_listing_id: listingId, p_new_status: newStatus, p_actor_user_id: authData.user.id,
+    });
+    if (reviewError) return json(503, { error: "The moderation action could not be saved." });
+    if (reviewed !== true) return json(409, { error: "This listing has changed or is not eligible for that action." });
+    return json(200, { updated: true, status: newStatus });
   }
 
   const honeypot = clean(form.get("website_confirm"), 120);
