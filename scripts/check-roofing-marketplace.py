@@ -3,6 +3,10 @@ import re
 
 migration = Path("supabase/migrations/20261209220000_roofing_marketplace_foundation.sql").read_text()
 edge = Path("supabase/functions/roofing-marketplace-api/index.ts").read_text()
+retention = Path("supabase/functions/roofing-marketplace-api/retention.ts").read_text()
+retention_tests = Path("supabase/functions/roofing-marketplace-api/retention.test.ts").read_text()
+config = Path("supabase/config.toml").read_text()
+cron_template = Path("supabase/marketplace-retention-cron-template.sql").read_text()
 preview = Path("previews/roofing-marketplace.html").read_text()
 moderation = Path("previews/marketplace-moderation.html").read_text()
 auth = Path("auth.js").read_text()
@@ -34,6 +38,16 @@ checks = {
     "seven-day retention timestamps terminal moderation states": "retention_started_at" in migration and "private_data_purged_at" in migration and "p_new_status in ('rejected','closed')" in migration,
     "retention worker requires its private secret and applies a seven-day cutoff": 'action === "purge_retained_data"' in edge and 'MARKETPLACE_RETENTION_SECRET' in edge and '7 * 24 * 60 * 60 * 1000' in edge,
     "retention worker deletes private photos and contact messages before scrubbing contact details": edge.indexOf('.storage.from(BUCKET).remove(paths)') < edge.indexOf('contact_name: null, contact_email: null') and 'roofing_marketplace_contacts")' in edge,
+    "retention candidate RPC selects only records past the seven-day deadline": "marketplace_retention_candidates" in migration and "coalesce(listing.retention_started_at, listing.expires_at) <= p_cutoff" in migration,
+    "retention candidate RPC is invoker-only and service-role-only": "security invoker" in migration and "marketplace_retention_candidates(timestamptz, integer)" in migration and "to service_role" in migration,
+    "retention worker filters due rows through the candidate RPC": 'admin.rpc("marketplace_retention_candidates"' in edge and "p_limit: 500" in edge,
+    "retention worker authenticates before requiring a browser ingress IP": edge.indexOf('action === "purge_retained_data"') < edge.indexOf('const ip = req.headers.get("cf-connecting-ip")'),
+    "retention helpers validate secrets, dates and scoped photo paths": "isMarketplaceRetentionSecretValid" in retention and "isMarketplaceRetentionEligible" in retention and "getMarketplacePhotoPaths" in retention,
+    "Deno retention tests cover boundary dates, invalid dates, secrets and photo paths": all(x in retention_tests for x in ["exact seven-day boundary", "invalid or missing dates", "secret comparison", "photo deletion"]),
+    "guest Edge Function JWT bypass is narrowly scoped to the marketplace endpoint": "[functions.roofing-marketplace-api]" in config and "verify_jwt = false" in config and config.count("[functions.") == 1,
+    "Cron template reads keys and retention secret from Vault without embedded credentials": all(x in cron_template for x in ["vault.decrypted_secrets", "marketplace_publishable_key", "marketplace_retention_secret", "cron.schedule", "net.http_post"]) and "REPLACE_" not in cron_template,
+    "all three intake forms explain planned seven-day private-data retention": preview.count("Planned retention:") >= 3,
+    "direct-contact form explains message retention": "sender details are scheduled for deletion within 7 days" in preview,
     "retention worker processes oldest expiry dates first": '.order("expires_at", { ascending: true }).limit(500)' in edge,
     "retention worker does not mark records purged when private photo deletion fails": "if (storageError) { skipped++; continue; }" in edge,
     "retention worker never accepts public contact details as listing output": 'contact_name: null, contact_email: null, photo_paths: []' in edge,
