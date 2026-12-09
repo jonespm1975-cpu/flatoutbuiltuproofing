@@ -9,7 +9,7 @@
 
 - `marketplace-preview.html`: branded responsive marketplace page using the existing Flat Out logo and black / carbon / antique-gold styling.
 - `roofing-main-repair.js` and `index.html`: the Leads call-to-action on each of the four roofing discipline pages opens this marketplace preview. The existing homepage artwork and the live Leads card layout are not redesigned.
-- Four user journeys:
+- Five marketplace views:
   1. **Find roofing work** — example job cards with area and discipline filters.
   2. **Post a roofing job** — guest form, outward postcode, short description, local photo previews and separate email / phone permissions.
   3. **Find skilled labour** — larger-company requests for roofers, gangs, labourers, supervisors and specialist subcontractors.
