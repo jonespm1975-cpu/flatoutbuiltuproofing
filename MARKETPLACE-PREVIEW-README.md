@@ -58,7 +58,7 @@ A green run proves only that the staged source and disposable fixture passed tho
 4. Configure required secrets directly in the Supabase project after owner review: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MARKETPLACE_RATE_LIMIT_PEPPER`, `MARKETPLACE_OWNER_USER_ID`, `MARKETPLACE_RETENTION_SECRET`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM_EMAIL`, and an optional Postmark message stream. Never put secrets in GitHub or chat.
 5. Verify the Postmark sender/domain and authorise a controlled test delivery. No email should be sent before that authorisation.
 6. Set up and test the seven-day retention schedule with a secret held in the server environment, plus deletion and backup/retention policy review.
-7. Complete spam/abuse, photo content validation, cross-account and race-condition testing; privacy notice, marketplace terms and UK legal review; and iPhone/desktop end-to-end QA.
+7. Complete spam/abuse, photo content validation, cross-account and race-condition testing; verify retention can scrub contact fields and revoke contact permission; privacy notice, marketplace terms and UK legal review; and iPhone/desktop end-to-end QA.
 8. Only after every gate passes should production SQL/functions be deployed and the live Leads navigation be published.
 
 ## Protected production boundary
