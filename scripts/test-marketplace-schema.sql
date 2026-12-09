@@ -9,7 +9,9 @@ BEGIN
      OR has_schema_privilege('authenticated','private','USAGE') THEN
     RAISE EXCEPTION 'browser roles must not use the private schema';
   END IF;
-  IF has_table_privilege('anon','public.roofing_marketplace_listings','SELECT')
+  IF has_table_privilege('anon','private.roofing_marketplace_rate_limits','SELECT')
+     OR has_table_privilege('authenticated','private.roofing_marketplace_rate_limits','SELECT')
+     OR has_table_privilege('anon','public.roofing_marketplace_listings','SELECT')
      OR has_table_privilege('authenticated','public.roofing_marketplace_listings','SELECT')
      OR has_table_privilege('anon','public.roofing_marketplace_contacts','SELECT')
      OR has_table_privilege('authenticated','public.roofing_marketplace_contacts','SELECT')
@@ -33,6 +35,10 @@ BEGIN
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='public' AND c.relname='roofing_marketplace_listings';
   IF v_rls IS DISTINCT FROM true THEN RAISE EXCEPTION 'listing RLS is not enabled'; END IF;
+  SELECT c.relrowsecurity INTO v_rls
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='private' AND c.relname='roofing_marketplace_rate_limits';
+  IF v_rls IS DISTINCT FROM true THEN RAISE EXCEPTION 'rate-limit RLS is not enabled'; END IF;
   SELECT prosecdef INTO v_security_definer
     FROM pg_proc WHERE oid='public.marketplace_allow_request(text,integer,integer)'::regprocedure;
   IF v_security_definer IS DISTINCT FROM false THEN
