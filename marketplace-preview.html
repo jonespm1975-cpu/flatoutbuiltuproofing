@@ -249,7 +249,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 
 <section class="panel" id="panel-worker" role="tabpanel" aria-labelledby="tab-worker" hidden>
 <span class="kicker">04 / Trade availability profile</span><h3>Let companies know you're available</h3>
-<p class="intro">Create an optional availability profile. Only your display name, skills, general work area and availability are intended for approved company discovery. Your email and phone stay private.</p>
+<p class="intro">Create an optional availability profile. Only your display name, skills, general work area and availability are intended for company discovery. Your email and phone stay private.</p>
 <form id="worker-form" novalidate><input type="hidden" name="action" value="create_tradesperson">
 <div class="form-grid">
 <div class="field full"><label for="worker-headline">Profile headline</label><input id="worker-headline" name="headline" required minlength="5" maxlength="120" placeholder="e.g. Experienced built-up felt roofer available"></div>
@@ -265,8 +265,8 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <div class="field"><label for="worker-skills-list">Skills (optional, comma-separated)</label><input id="worker-skills-list" name="skills" maxlength="600" placeholder="Built-up felt, detailing, roof maintenance"></div>
 <div class="checkbox-list">
 <label><input type="checkbox" id="worker-discoverable" name="consent_to_publish" value="true" required> I choose to make this profile discoverable to approved roofing companies.</label>
-<label><input type="checkbox" id="worker-email-ok" name="allow_email_contact" value="true"> Approved companies may email me about suitable work.</label>
-<label><input type="checkbox" id="worker-phone-ok" name="allow_phone_contact" value="true"> Approved companies may phone or text me about suitable work.</label>
+<label><input type="checkbox" id="worker-email-ok" name="allow_email_contact" value="true"> Companies using the marketplace may email me about suitable work.</label>
+<label><input type="checkbox" id="worker-phone-ok" name="allow_phone_contact" value="true"> Companies using the marketplace may phone me about suitable work.</label>
 <label><input type="checkbox" id="worker-privacy" name="consent_to_process" value="true" required> I have read the privacy information and agree to the use of my details for this work profile.</label>
 <label><input type="checkbox" id="worker-accuracy" name="consent_to_accuracy" value="true" required> I confirm this profile is accurate.</label>
 </div>
@@ -286,7 +286,7 @@ input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accen
 <p class="small-note" id="contact-preview-status" role="status" aria-live="polite">Contact actions in this preview are demonstrations only.</p>
 <div class="security-grid">
 <p><strong>Customers → contractors</strong><br>Customers can contact a listed business directly using its published business contact details, or ask approved providers to contact them through the chosen channels.</p>
-<p><strong>Contractors → customers</strong><br>Only approved participating businesses can respond to a job. Customer email and phone details are not shown on public job cards; contact follows the customer's recorded choices.</p>
+<p><strong>Contractors → customers</strong><br>Contractors can browse approved job cards and contact customers using the methods the customer has selected. Customer email and phone details are not shown on public job cards; contact follows the customer's recorded choices.</p>
 <p><strong>Companies ↔ tradespeople</strong><br>Companies can discover opted-in trade profiles. Workers choose whether email, phone or both contact routes are permitted.</p>
 </div>
 <p class="small-note">Approval of a listing does not guarantee competence, insurance, availability, right to work or a successful contract. Customers and companies should check suitability, references, insurance and project arrangements directly. Flat Out is a marketplace introduction platform, not the roofing contractor or employer.</p>
