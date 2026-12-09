@@ -6,7 +6,11 @@ create table if not exists public.roofing_marketplace_listings (
   listing_type text not null check (listing_type in ('project','vacancy','tradesperson')),
   headline text not null check (char_length(headline) between 5 and 120),
   category text not null check (char_length(category) between 2 and 80),
-  area text not null check (area ~ '^[A-Z]{1,2}[0-9][A-Z0-9]?
+  area text not null check (
+    char_length(area) between 3 and 4
+    and area ~ '^[A-Z]{1,2}[0-9]'
+    and area !~ '[^A-Z0-9]'
+  ),
   description text not null check (char_length(description) between 10 and 3000),
   timescale text,
   availability text,
