@@ -23,6 +23,14 @@ create table if not exists public.roofing_marketplace_listings (
   expires_at timestamptz not null default (now() + interval '60 days')
 );
 
+-- Private contact data becomes nullable only so it can be erased after the approved retention window.
+alter table public.roofing_marketplace_listings
+  add column if not exists retention_started_at timestamptz,
+  add column if not exists private_data_purged_at timestamptz;
+alter table public.roofing_marketplace_listings
+  alter column contact_name drop not null,
+  alter column contact_email drop not null;
+
 create index if not exists roofing_marketplace_public_lookup
   on public.roofing_marketplace_listings (listing_type, status, created_at desc);
 create index if not exists roofing_marketplace_expiry
@@ -154,7 +162,12 @@ begin
     return false;
   end if;
   update public.roofing_marketplace_listings
-    set status = p_new_status, updated_at = now()
+    set status = p_new_status,
+        retention_started_at = case
+          when p_new_status in ('rejected','closed') then coalesce(retention_started_at, now())
+          else retention_started_at
+        end,
+        updated_at = now()
     where id = p_listing_id;
   insert into public.roofing_marketplace_moderation_audit
     (listing_id, actor_user_id, previous_status, new_status)
