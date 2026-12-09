@@ -54,6 +54,7 @@ const checks = [
   ["checks the official website origin", edge.includes("origin && origin !== SITE_ORIGIN") && edge.includes("Access-Control-Allow-Origin")],
   ["keeps the Supabase service key inside the Edge Function", edge.includes("SUPABASE_SERVICE_ROLE_KEY") && !page.includes("SUPABASE_SERVICE_ROLE_KEY")],
   ["publishes only approved, unexpired listings without private contact fields", publicListSection.includes('.eq("status", "approved")') && publicListSection.includes('.gt("expires_at"') && !/contact_name|contact_email|contact_phone/.test(publicListSection)],
+  ["keeps original uploaded photos private until EXIF and GPS metadata stripping is verified", !publicListSection.includes("createSignedUrl") && !publicListSection.includes("photo_paths") && edge.includes("EXIF/GPS metadata stripping")],
   ["keeps the private owner queue behind a verified owner JWT and server-side owner ID", edge.includes('action === "owner_list"') && edge.includes("admin.auth.getUser(token)") && edge.includes("MARKETPLACE_OWNER_USER_ID")],
   ["returns customer phone details only after explicit phone-contact permission", edge.includes('contactMethod === "phone" && (!listing.allow_phone_contact || !listing.contact_phone)') && edge.includes('contact_method: "phone", phone: listing.contact_phone')],
   ["sends email contact only when the listing explicitly permits it", edge.includes('contactMethod === "email" && (!listing.allow_email_contact || !listing.contact_email)') && edge.includes("api.postmarkapp.com/email")],
