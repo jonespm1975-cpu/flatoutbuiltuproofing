@@ -19,6 +19,7 @@ const json = (status: number, body: unknown) =>
 const clean = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
 const emailOk = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const phoneOk = (value: string) => { const digits = value.replace(/\D/g, ""); return digits.length >= 7 && digits.length <= 15; };
+const validArea = (value: string) => /^[A-Z]{1,2}[0-9][A-Z0-9]?$/.test(value);
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
 async function sha256(value: string) {
@@ -319,8 +320,8 @@ Deno.serve(async (req: Request) => {
   if (honeypot) return json(202, { accepted: true });
   const listingType = action === "create_project" ? "project" : action === "create_vacancy" ? "vacancy" : "tradesperson";
   const headline = clean(form.get("headline"), 120);
-  const category = clean(form.get("category"), 80);
-  const area = clean(form.get("area"), 100);
+  const category = clean(form.get("category") || form.get("people_type"), 80);
+  const area = clean(form.get("area"), 8).toUpperCase();
   const description = clean(form.get("description"), 3000);
   const contactName = clean(form.get("contact_name"), 100);
   const contactEmail = clean(form.get("contact_email"), 254).toLowerCase();
@@ -338,7 +339,7 @@ Deno.serve(async (req: Request) => {
   const skills = clean(form.get("skills"), 600).split(",").map((v) => v.trim()).filter(Boolean).slice(0, 12);
   const consentContact = allowEmailContact || allowPhoneContact;
   const consentPublish = form.get("consent_to_publish") === "true";
-  if (headline.length < 5 || category.length < 2 || area.length < 2 || description.length < 10 ||
+  if (headline.length < 5 || category.length < 2 || !validArea(area) || description.length < 10 ||
       contactName.length < 2 || !consentContact || !consentPublish ||
       (allowEmailContact && !emailOk(contactEmail)) || (allowPhoneContact && !phoneOk(contactPhone)))
     return json(400, { error: "Complete the required fields and choose at least one valid contact method." });
