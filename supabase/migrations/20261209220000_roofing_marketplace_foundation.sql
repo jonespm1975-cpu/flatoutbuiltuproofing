@@ -61,6 +61,32 @@ $retention$;
 revoke all on function public.marketplace_retention_candidates(timestamptz, integer) from public, anon, authenticated;
 grant execute on function public.marketplace_retention_candidates(timestamptz, integer) to service_role;
 
+-- Remove hashed client-IP rate-limit fingerprints older than 24 hours.
+create index if not exists roofing_marketplace_rate_limits_expiry
+  on private.roofing_marketplace_rate_limits (window_started_at);
+
+create or replace function public.marketplace_prune_rate_limits(p_before timestamptz)
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $cleanup$
+declare
+  removed integer := 0;
+begin
+  if p_before is null then
+    return 0;
+  end if;
+  delete from private.roofing_marketplace_rate_limits
+    where window_started_at < p_before;
+  get diagnostics removed = row_count;
+  return removed;
+end;
+$cleanup$;
+revoke all on function public.marketplace_prune_rate_limits(timestamptz) from public, anon, authenticated;
+grant execute on function public.marketplace_prune_rate_limits(timestamptz) to service_role;
+
+
 create index if not exists roofing_marketplace_public_lookup
   on public.roofing_marketplace_listings (listing_type, status, created_at desc);
 create index if not exists roofing_marketplace_expiry
