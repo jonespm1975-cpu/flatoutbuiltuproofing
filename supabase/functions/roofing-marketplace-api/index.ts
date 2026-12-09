@@ -52,6 +52,14 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "Method not allowed." });
   const length = Number(req.headers.get("content-length") || "0");
   if (length > MAX_BODY) return json(413, { error: "The submission is too large." });
+  let rawBody: ArrayBuffer;
+  try {
+    rawBody = await req.arrayBuffer();
+  } catch {
+    return json(400, { error: "The submitted form could not be read." });
+  }
+  if (rawBody.byteLength > MAX_BODY) return json(413, { error: "The submission is too large." });
+  const safeRequest = new Request(req.url, { method: "POST", headers: req.headers, body: rawBody });
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -64,14 +72,14 @@ Deno.serve(async (req: Request) => {
   try {
     const type = req.headers.get("content-type") || "";
     if (type.includes("application/json")) {
-      const body = await req.json();
+      const body = await safeRequest.json();
       form = new FormData();
       for (const [key, value] of Object.entries(body)) {
         if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") form.set(key, String(value));
         else if (Array.isArray(value)) form.set(key, value.join(","));
       }
     } else {
-      form = await req.formData();
+      form = await safeRequest.formData();
     }
     action = clean(form.get("action"), 32);
   } catch {
