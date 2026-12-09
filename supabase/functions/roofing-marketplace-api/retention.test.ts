@@ -1,5 +1,6 @@
 import {
   getMarketplacePhotoPaths,
+  marketplaceHmacSha256,
   isMarketplaceRetentionEligible,
   isMarketplaceRetentionSecretValid,
   MARKETPLACE_RETENTION_WINDOW_MS,
@@ -52,4 +53,14 @@ Deno.test("photo deletion accepts only unique files inside the matching listing 
   ]);
   assert(paths.length === 1 && paths[0] === valid, "only one unique, correctly scoped image should survive");
   assert(getMarketplacePhotoPaths("not-a-uuid", [valid]).length === 0, "invalid listing ID must produce no deletion paths");
+});
+
+Deno.test("rate-limit HMAC is keyed, deterministic and does not expose a plain IP hash", async () => {
+  const first = await marketplaceHmacSha256("secret-key-one", "contact:192.0.2.10");
+  const repeat = await marketplaceHmacSha256("secret-key-one", "contact:192.0.2.10");
+  const rotated = await marketplaceHmacSha256("secret-key-two", "contact:192.0.2.10");
+  const otherIp = await marketplaceHmacSha256("secret-key-one", "contact:192.0.2.11");
+  assert(first === repeat, "same key and input should produce the same fingerprint");
+  assert(first !== rotated, "rotating the key should change fingerprints");
+  assert(first !== otherIp, "different client inputs should produce different fingerprints");
 });
