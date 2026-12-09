@@ -122,7 +122,7 @@ Deno.serve(async (req: Request) => {
     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const { data: candidates, error: candidateError } = await admin.from("roofing_marketplace_listings")
       .select("id,photo_paths,retention_started_at,expires_at")
-      .is("private_data_purged_at", null).limit(500);
+      .is("private_data_purged_at", null).order("expires_at", { ascending: true }).limit(500);
     if (candidateError) return json(503, { error: "Retention candidates could not be checked." });
 
     let purged = 0;
