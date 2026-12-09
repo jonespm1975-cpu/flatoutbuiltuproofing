@@ -162,6 +162,7 @@ Deno.serve(async (req: Request) => {
   const limits: Record<string, [number, number]> = {
     create_project: [4, 3600], create_vacancy: [4, 3600], create_tradesperson: [4, 3600],
     contact: [12, 3600], list: [90, 60], owner_list: [30, 60], review_listing: [30, 60],
+    track_event: [60, 60],
   };
   const limit = limits[action];
   if (!limit) return json(400, { error: "Unknown marketplace action." });
@@ -170,6 +171,31 @@ Deno.serve(async (req: Request) => {
   });
   if (rateError) return json(503, { error: "Marketplace traffic protection is temporarily unavailable." });
   if (allowed !== true) return json(429, { error: "Too many requests. Please try again later." });
+
+  if (action === "track_event") {
+    const eventName = clean(form.get("event_name"), 40);
+    const section = clean(form.get("section"), 24);
+    const sourceCategory = clean(form.get("source_category"), 16) || "Unknown";
+    const allowedEvents = [
+      "marketplace_view", "job_search", "job_post_started", "job_post_completed",
+      "workforce_request_started", "workforce_request_completed",
+      "trade_profile_started", "trade_profile_completed", "contact_route_opened",
+    ];
+    const allowedSections = ["jobs", "customer", "labour", "worker", "directory"];
+    const allowedSources = ["Search", "Social", "Referral", "Direct", "Unknown"];
+    if (!allowedEvents.includes(eventName) ||
+        (section && !allowedSections.includes(section)) ||
+        !allowedSources.includes(sourceCategory)) {
+      return json(400, { error: "This marketplace activity event is not allowed." });
+    }
+    const { error } = await admin.from("roofing_marketplace_usage_events").insert({
+      event_name: eventName,
+      section: section || null,
+      source_category: sourceCategory,
+    });
+    if (error) return json(503, { error: "Marketplace activity could not be recorded." });
+    return json(202, { accepted: true });
+  }
 
   if (action === "list") {
     const kind = clean(form.get("listing_type"), 24);
