@@ -162,3 +162,102 @@ grant execute on function public.marketplace_consume_rate_limit(text, integer, i
 
 -- This file is a proposed schema only. It must be tested in an isolated environment
 -- and reviewed before any production migration or Edge Function deployment.
+
+
+-- Narrow server-side write functions let the Edge Function use the public REST API
+-- without exposing the private schema or granting browser roles table access.
+create or replace function public.marketplace_create_request(p_request jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'not authorised';
+  end if;
+  insert into private.marketplace_requests (
+    request_type, roofing_discipline, property_type, outward_postcode_area,
+    description, timescale, company_name, people_type, headcount, duration,
+    skills_required, contact_email, contact_phone, allow_email_contact,
+    allow_phone_contact
+  ) values (
+    p_request->>'request_type',
+    nullif(p_request->>'roofing_discipline',''),
+    nullif(p_request->>'property_type',''),
+    upper(p_request->>'outward_postcode_area'),
+    p_request->>'description',
+    nullif(p_request->>'timescale',''),
+    nullif(p_request->>'company_name',''),
+    nullif(p_request->>'people_type',''),
+    nullif(p_request->>'headcount',''),
+    nullif(p_request->>'duration',''),
+    nullif(p_request->>'skills_required',''),
+    lower(p_request->>'contact_email'),
+    nullif(p_request->>'contact_phone',''),
+    coalesce((p_request->>'allow_email_contact')::boolean,false),
+    coalesce((p_request->>'allow_phone_contact')::boolean,false)
+  )
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.marketplace_create_trade_profile(p_profile jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'not authorised';
+  end if;
+  insert into private.marketplace_trade_profiles (
+    display_name, main_trade, outward_postcode_area, availability,
+    experience_and_skills, contact_email, contact_phone,
+    allow_email_contact, allow_phone_contact, discoverable, status
+  ) values (
+    p_profile->>'display_name',
+    p_profile->>'main_trade',
+    upper(p_profile->>'outward_postcode_area'),
+    p_profile->>'availability',
+    p_profile->>'experience_and_skills',
+    lower(p_profile->>'contact_email'),
+    nullif(p_profile->>'contact_phone',''),
+    coalesce((p_profile->>'allow_email_contact')::boolean,false),
+    coalesce((p_profile->>'allow_phone_contact')::boolean,false),
+    coalesce((p_profile->>'discoverable')::boolean,false),
+    'pending_review'
+  )
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.marketplace_record_usage(
+  p_event_name text, p_section text default null, p_source_category text default null
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'not authorised';
+  end if;
+  insert into private.marketplace_usage_events(event_name, section, source_category)
+  values (p_event_name, p_section, p_source_category);
+end;
+$$;
+
+revoke all on function public.marketplace_create_request(jsonb) from public, anon, authenticated;
+revoke all on function public.marketplace_create_trade_profile(jsonb) from public, anon, authenticated;
+revoke all on function public.marketplace_record_usage(text, text, text) from public, anon, authenticated;
+grant execute on function public.marketplace_create_request(jsonb) to service_role;
+grant execute on function public.marketplace_create_trade_profile(jsonb) to service_role;
+grant execute on function public.marketplace_record_usage(text, text, text) to service_role;
