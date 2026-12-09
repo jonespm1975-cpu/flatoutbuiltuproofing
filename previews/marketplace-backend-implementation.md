@@ -9,7 +9,10 @@ Status: implementation source is staged on `preview/complete-leads-solution` onl
 - `previews/roofing-marketplace.html`: the Leads marketplace UI with three submission forms, customer project cards, company vacancy cards, worker profiles and direct contact forms. Each journey is wired to the staged function endpoint in source. It clearly warns that the backend is not deployed and must not receive real data yet.
 - `previews/marketplace-moderation.html`: a separate no-index owner moderation screen. It checks the existing signed-in owner account in the browser and the Edge Function independently verifies the access token and server-side owner ID before returning private queue data or changing a listing status.
 - `auth.js`: the secure sign-in return allowlist now recognises the private moderation preview route.
-- `scripts/check-roofing-marketplace.py` and `.github/workflows/roofing-marketplace-preview.yml`: non-deploying source checks covering the backend, form wiring, owner controls, privacy boundaries and API actions.
+- `supabase/functions/roofing-marketplace-api/retention.ts` and `retention.test.ts`: reusable seven-day eligibility, secret-comparison and safe-photo-path helpers with Deno unit tests.
+- `supabase/config.toml`: disables platform JWT verification only for this guest-intake function; the handler still validates real owner JWTs for moderation and a separate private secret for scheduled retention.
+- `supabase/marketplace-retention-cron-template.sql`: opt-in schedule template that reads endpoint credentials from Vault and invokes the retention action daily; it contains no credentials and has not been executed.
+- `scripts/check-roofing-marketplace.py` and `.github/workflows/roofing-marketplace-preview.yml`: non-deploying source checks, Deno tests, PR checks, push checks and manual workflow entry point.
 
 ## Security and data handling
 
@@ -27,7 +30,7 @@ Status: implementation source is staged on `preview/complete-leads-solution` onl
 
 The owner has approved a **7-day retention window** after a listing is closed, rejected or expires. The migration records when a listing enters a terminal moderation state; for an approved listing that simply expires, the expiry timestamp starts the window. After the seven days, the retention worker removes the private photo objects from the private Storage bucket, deletes contact-message records, clears the listing contact name/email and photo paths, and records a purge timestamp. Public listing text is retained as a separate, non-contact listing record; expired/closed/rejected listings remain excluded from public results.
 
-The worker is protected by the server-side `MARKETPLACE_RETENTION_SECRET` and is designed for a scheduled Supabase Cron invocation. It must be configured with a secret stored in Supabase Vault and tested in a non-production environment before launch. If photo deletion or database cleanup fails, the listing is not marked purged and can be retried. No automatic schedule or secret has been configured in production.
+The worker is protected by the server-side `MARKETPLACE_RETENTION_SECRET` and is designed for a scheduled Supabase Cron invocation. A service-role-only invoker RPC filters due rows in the database before applying a 500-record batch limit, so newer active listings cannot crowd out older records due for purge. The worker validates the seven-day cutoff, compares the private secret and allows only generated image paths under the matching listing folder. The worker can be scheduled using the Vault-backed template in `supabase/marketplace-retention-cron-template.sql`; it must be configured with secrets stored in Supabase Vault and tested in a non-production environment before launch. If photo deletion or database cleanup fails, the listing is not marked purged and can be retried. No automatic schedule or secret has been configured in production. The schedule template is documentation only and has not been run.
 
 ## Remaining before any live launch
 
@@ -38,6 +41,10 @@ The worker is protected by the server-side `MARKETPLACE_RETENTION_SECRET` and is
 5. Configure and test the seven-day retention worker schedule in the approved test environment. The source is ready, but no production secret, Cron job or deployment has been configured.
 6. Review privacy notice, consent wording, moderation standards, terms and marketplace liability.
 7. Complete iPhone and desktop testing, then obtain explicit approval before merging to `main` or publishing.
+
+## Guest API authentication boundary
+
+`supabase/config.toml` sets `verify_jwt = false` for this function so guest project, vacancy and tradesperson submissions can reach the handler without a customer account. This setting is intentionally limited to this one function. The handler must continue to validate the owner’s real Supabase Auth access token with `auth.getUser()` before either moderation action, and it separately requires the server-side retention secret for the scheduled purge. Do not copy this setting to Stripe, membership, course, receipt or webhook Edge Functions.
 
 ## Deployment boundary
 
