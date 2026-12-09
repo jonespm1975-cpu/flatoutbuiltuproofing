@@ -142,16 +142,11 @@ Deno.serve(async (req: Request) => {
         const { error: storageError } = await admin.storage.from(BUCKET).remove(paths);
         if (storageError) { skipped++; continue; }
       }
-      const { error: contactsError } = await admin.from("roofing_marketplace_contacts")
-        .delete().eq("listing_id", item.id);
-      if (contactsError) { skipped++; continue; }
-      const { error: scrubError } = await admin.from("roofing_marketplace_listings")
-        .update({
-          contact_name: null, contact_email: null, contact_phone: null, display_name: null,
-          allow_email_contact: false, allow_phone_contact: false, consent_to_contact: false, photo_paths: [],
-          private_data_purged_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-        }).eq("id", item.id).is("private_data_purged_at", null);
-      if (scrubError) { skipped++; continue; }
+      const { data: didPurge, error: purgeError } = await admin.rpc("marketplace_purge_listing_private_data", {
+        p_listing_id: item.id,
+        p_retention_cutoff: new Date(cutoff).toISOString(),
+      });
+      if (purgeError || didPurge !== true) { skipped++; continue; }
       purged++;
     }
     return json(200, { processed: purged, skipped, policy_days: 7 });
@@ -269,15 +264,16 @@ Deno.serve(async (req: Request) => {
       return json(403, { error: "This listing has not permitted phone contact." });
     }
 
-    const { data: contact, error: insertError } = await admin.from("roofing_marketplace_contacts")
-      .insert({
-        listing_id: listing.id, sender_name: senderName,
-        sender_email: contactMethod === "email" ? senderEmail : null,
-        sender_phone: contactMethod === "phone" && phoneOk(senderPhone) ? senderPhone : null,
-        contact_method: contactMethod, message,
-        delivery_status: contactMethod === "phone" ? "phone_shared" : "pending",
-      }).select("id").single();
-    if (insertError || !contact) return json(503, { error: "Your message could not be recorded. Please try again." });
+    const { data: contactId, error: insertError } = await admin.rpc("marketplace_record_contact", {
+      p_listing_id: listing.id,
+      p_sender_name: senderName,
+      p_sender_email: contactMethod === "email" ? senderEmail : null,
+      p_sender_phone: contactMethod === "phone" && phoneOk(senderPhone) ? senderPhone : null,
+      p_contact_method: contactMethod,
+      p_message: message,
+    });
+    if (insertError) return json(503, { error: "Your message could not be recorded. Please try again." });
+    if (!contactId) return json(409, { error: "This listing has closed or its contact details have expired." });
 
     if (contactMethod === "phone") {
       return json(200, {
@@ -291,7 +287,7 @@ Deno.serve(async (req: Request) => {
       "Flat Out Marketplace enquiry: " + listing.headline.slice(0, 90),
       "Hello " + listing.contact_name + ",\n\n" + senderName + " has contacted you about your Flat Out Roofing Marketplace listing: " + listing.headline + ".\n\n" + message + "\n\nYou can reply directly to this email to contact " + senderName + ".",
     );
-    if (mail.sent) await admin.from("roofing_marketplace_contacts").update({ delivery_status: "sent" }).eq("id", contact.id);
+    if (mail.sent) await admin.from("roofing_marketplace_contacts").update({ delivery_status: "sent" }).eq("id", contactId);
     else if (mail.configured) await admin.from("roofing_marketplace_contacts").update({ delivery_status: "failed" }).eq("id", contact.id);
     return json(202, {
       accepted: true, contact_method: "email",
