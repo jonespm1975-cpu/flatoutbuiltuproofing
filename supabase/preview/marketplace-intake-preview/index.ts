@@ -252,9 +252,6 @@ Deno.serve(async (req: Request) => {
     if (contactMethod === "email" && !emailOk(senderEmail)) {
       return json(400, { error: "Enter a valid email address for an email reply." });
     }
-    if (contactMethod === "phone" && !phoneOk(senderPhone)) {
-      return json(400, { error: "Enter a valid phone number for a phone reply." });
-    }
     const { data: listing, error: listingError } = await admin.from("roofing_marketplace_listings")
       .select("id,headline,contact_name,contact_email,contact_phone,allow_email_contact,allow_phone_contact,listing_type")
       .eq("id", listingId).eq("status", "approved")
@@ -272,7 +269,7 @@ Deno.serve(async (req: Request) => {
       .insert({
         listing_id: listing.id, sender_name: senderName,
         sender_email: contactMethod === "email" ? senderEmail : null,
-        sender_phone: contactMethod === "phone" ? senderPhone : null,
+        sender_phone: contactMethod === "phone" && phoneOk(senderPhone) ? senderPhone : null,
         contact_method: contactMethod, message,
         delivery_status: contactMethod === "phone" ? "phone_shared" : "pending",
       }).select("id").single();
