@@ -110,6 +110,49 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: "Please check the submitted form and try again." });
   }
 
+  // Scheduled retention worker. Invoke only from Supabase Cron using a secret stored in Vault.
+  if (action === "purge_retained_data") {
+    const expected = Deno.env.get("MARKETPLACE_RETENTION_SECRET") || "";
+    const supplied = req.headers.get("x-marketplace-retention-secret") || "";
+    let mismatch = expected.length === supplied.length ? 0 : 1;
+    const width = Math.max(expected.length, supplied.length);
+    for (let i = 0; i < width; i++) mismatch |= (expected.charCodeAt(i) || 0) ^ (supplied.charCodeAt(i) || 0);
+    if (!expected || mismatch !== 0) return json(401, { error: "Retention worker authentication failed." });
+
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const { data: candidates, error: candidateError } = await admin.from("roofing_marketplace_listings")
+      .select("id,photo_paths,retention_started_at,expires_at")
+      .is("private_data_purged_at", null).limit(500);
+    if (candidateError) return json(503, { error: "Retention candidates could not be checked." });
+
+    let purged = 0;
+    let skipped = 0;
+    for (const item of candidates ?? []) {
+      const retentionStart = item.retention_started_at
+        ? Date.parse(item.retention_started_at)
+        : Date.parse(item.expires_at);
+      if (!Number.isFinite(retentionStart) || retentionStart > cutoff) continue;
+
+      const paths = (item.photo_paths ?? []).filter((path: unknown) =>
+        typeof path === "string" && path.startsWith(item.id + "/"));
+      if (paths.length) {
+        const { error: storageError } = await admin.storage.from(BUCKET).remove(paths);
+        if (storageError) { skipped++; continue; }
+      }
+      const { error: contactsError } = await admin.from("roofing_marketplace_contacts")
+        .delete().eq("listing_id", item.id);
+      if (contactsError) { skipped++; continue; }
+      const { error: scrubError } = await admin.from("roofing_marketplace_listings")
+        .update({
+          contact_name: null, contact_email: null, photo_paths: [],
+          private_data_purged_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        }).eq("id", item.id).is("private_data_purged_at", null);
+      if (scrubError) { skipped++; continue; }
+      purged++;
+    }
+    return json(200, { processed: purged, skipped, policy_days: 7 });
+  }
+
   const rateKey = await sha256(action + ":" + ip);
   const limits: Record<string, [number, number]> = {
     create_project: [4, 3600], create_vacancy: [4, 3600], create_tradesperson: [4, 3600],
