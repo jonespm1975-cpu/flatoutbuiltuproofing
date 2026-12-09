@@ -108,7 +108,18 @@ BEGIN
    RAISE EXCEPTION 'moderation transition and audit were not atomic';
  END IF;
 END;
-$$;
+$;
+-- A contact made while the listing is approved must be recorded.
+DO $
+DECLARE v_contact_id uuid;
+BEGIN
+ v_contact_id := public.marketplace_record_contact(
+   (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
+   'Test Enquirer','enquirer@example.com',null,'email','Please contact me about this test roof.'
+ );
+ IF v_contact_id IS NULL THEN RAISE EXCEPTION 'approved listing contact was not recorded'; END IF;
+END;
+$;
 SELECT public.marketplace_review_listing(
  (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
  'closed','00000000-0000-0000-0000-000000000001'
@@ -122,11 +133,7 @@ BEGIN
 END;
 $$;
 
--- Record a real test contact, then prove retention removes it atomically.
-SELECT public.marketplace_record_contact(
- (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
- 'Test Enquirer','enquirer@example.com',null,'email','Please contact me about this test roof.'
-);
+-- Prove retention removes the earlier contact and blocks new contacts.
 SELECT public.marketplace_purge_listing_private_data(
  (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
  now() + interval '1 second'
@@ -143,8 +150,11 @@ BEGIN
    SELECT 1 FROM public.roofing_marketplace_contacts c
    JOIN public.roofing_marketplace_listings l ON l.id=c.listing_id
    WHERE l.headline='Disposable roof renewal test'
- ) THEN
-   RAISE EXCEPTION 'retention scrub did not remove contact data and contact permission';
+ ) OR public.marketplace_record_contact(
+   (SELECT id FROM public.roofing_marketplace_listings WHERE headline='Disposable roof renewal test'),
+   'Late Enquirer','late@example.com',null,'email','This must be rejected after the privacy purge.'
+ ) IS NOT NULL THEN
+   RAISE EXCEPTION 'retention scrub did not remove contact data or block later contact';
  END IF;
 END;
 $$;
