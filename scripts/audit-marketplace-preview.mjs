@@ -4,6 +4,7 @@ import { Script } from "node:vm";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const page = read("../marketplace-preview.html");
+const ownerPage = read("../marketplace-owner.html");
 const leads = read("../roofing-main-repair.js");
 const index = read("../index.html");
 const schema = read("../supabase/preview/marketplace_schema.sql");
@@ -76,6 +77,15 @@ const checks = [
   ["limits analytics events to allow-listed names sections and sources", edge.includes("allowedEvents") && edge.includes("allowedSections") && edge.includes("allowedSources")],
   ["keeps analytics free of IP addresses or customer content", !/ip_address|contact_name|contact_email|contact_phone|message|description|photo_path|user_id/i.test(usageTableOnly)],
   ["does not change existing academy enquiry, trade-profile or partner records", !/roofing_project_enquiries|community_trade_profiles|roofing_partner_registrations/.test(schema)],
+  ["includes a separate noindex owner moderation console", /name="robots" content="noindex,nofollow"/.test(ownerPage) && /Marketplace Owner Review/.test(ownerPage)],
+  ["uses only a publishable Supabase key in the owner browser page", /SUPABASE_PUBLISHABLE_KEY="sb_publishable_/.test(ownerPage) && !/SUPABASE_SERVICE_ROLE_KEY|POSTMARK_SERVER_TOKEN|MARKETPLACE_RETENTION_SECRET/.test(ownerPage)],
+  ["does not persist owner authentication credentials or session", /persistSession:false/.test(ownerPage) && /autoRefreshToken:false/.test(ownerPage) && /detectSessionInUrl:false/.test(ownerPage)],
+  ["owner moderation actions require a server-issued bearer session", /Authorization":"Bearer "\+session\.access_token/.test(ownerPage) && /api\("owner_list"\)/.test(ownerPage) && /api\("review_listing"/.test(ownerPage)],
+  ["does not hardcode the owner user ID in browser code", !/MARKETPLACE_OWNER_USER_ID|87fca075-224a-4379-bafb-3a01e41890f4/.test(ownerPage)],
+  ["provides approve and reject controls in owner moderation", /review\(item\.id,"approved"/.test(ownerPage) && /review\(item\.id,"rejected"/.test(ownerPage)],
+  ["retention purge does not depend on a browser ingress IP header", edge.indexOf('if (action === "purge_retained_data")') < edge.indexOf('const ip = req.headers.get("cf-connecting-ip")') && edge.includes("MARKETPLACE_RETENTION_SECRET")],
+  ["retention query selects only records whose seven-day window has elapsed", edge.includes("retention_started_at.lte.") && edge.includes("expires_at.lte.")],
+  ["uses a valid UK outward postcode example in the worker form", /placeholder="e\.g\. PO7, GU34 or SO15"/.test(page)],
 ];
 
 for (const [name, passed] of checks) {
