@@ -4,7 +4,7 @@ Status: source and migration staged on `preview/complete-leads-solution` only. N
 
 ## What is now in the branch
 
-- `supabase/migrations/20261209220000_roofing_marketplace_foundation.sql`: dedicated marketplace listings and contact-message tables, RLS enabled, no direct `anon` or `authenticated` table privileges, service-role-only access, private rate-limit state, a service-role-only invoker rate-limit RPC, and a private photo bucket.
+- `supabase/migrations/20261209220000_roofing_marketplace_foundation.sql`: dedicated marketplace listings, contact-message and moderation-audit tables; RLS enabled; no direct `anon` or `authenticated` table privileges; service-role-only access; private rate-limit state; service-role-only invoker RPCs for rate limiting and atomic, audited moderation; and a private photo bucket.
 - `supabase/functions/roofing-marketplace-api/index.ts`: staged Edge Function source for customer projects, company vacancies, tradesperson profiles, approved public listings, protected contact relay and private photo uploads.
 - `scripts/check-roofing-marketplace.py` and `.github/workflows/roofing-marketplace-preview.yml`: non-deploying source-safety checks.
 - `previews/roofing-marketplace.html`: the visual journey prototype remains clearly marked as non-functional until the staged backend is reviewed and connected.
@@ -14,7 +14,7 @@ Status: source and migration staged on `preview/complete-leads-solution` only. N
 - The existing `roofing_project_enquiries`, `community_trade_profiles` and `roofing_partner_registrations` tables are not altered.
 - New marketplace data is separate. RLS is enabled and browser roles have no direct table permissions; the service-role key is used only inside the Edge Function, never in browser code.
 - Public listing queries return approved, unexpired listing fields only. Contact names and email addresses are excluded.
-- New listings default to pending moderation and are not visible in public results until approved.
+- New listings default to pending moderation and are not visible in public results until approved. The Edge Function's review action validates the Supabase access token with Auth, compares the authenticated user to the server-side `MARKETPLACE_OWNER_USER_ID` secret, and calls an atomic audited status-transition RPC. No owner UUID is hardcoded in public source.
 - Customer photos are stored in a private bucket, with short-lived signed URLs returned only for approved listings.
 - Uploads are limited to four JPEG/PNG/WebP images, 4 MB each, with MIME and file-signature checks.
 - Requests have a body-size cap, origin check, honeypot and database-backed rate limits.
