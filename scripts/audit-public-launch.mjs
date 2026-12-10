@@ -185,7 +185,8 @@ try{
      const uri=new URL(draft);
      assert.equal(uri.protocol,"mailto:");
      assert.equal(uri.pathname,"flatoutbuiltuproofing@gmail.com");
-     assert.equal(uri.searchParams.get("subject"),"Roofing Connect project enquiry");
+     const expectedSubject=(await lead.title()).includes("Roofing Leads")?"Roofing Leads project enquiry":"Roofing Connect project enquiry";
+     assert.equal(uri.searchParams.get("subject"),expectedSubject,"email subject should match the current Leads page name");
      assert.ok(uri.searchParams.get("body").includes("Postcode area: PO9"));
      assert.ok(uri.searchParams.get("body").includes("Enquiry source:"));
      assert.ok(uri.searchParams.get("body").includes("Ask me before sharing"));
