@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const PREVIEW_ONLY=true;
-const FUNCTION_URL="https://fmnmnpolngtchdtexrl.supabase.co/functions/v1/marketplace-intake-preview";
+const FUNCTION_URL="https://fmnmnpolngtchtdtexrl.supabase.co/functions/v1/marketplace-intake-preview";
 const PUBLISHABLE_KEY="sb_publishable_fMTtbrt3iLjbC-PNj6HxRg_okFhz_0a";
 const $=(id)=>document.getElementById(id);
 function status(id,message,kind){const el=$(id);el.textContent=message;el.className="leads-status"+(kind?" "+kind:"");}
