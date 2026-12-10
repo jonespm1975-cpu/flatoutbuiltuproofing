@@ -13,7 +13,7 @@
 - Five connected UI journeys: browse roofing work, guest customer project post, contractor discovery, company workforce requests, and tradesperson availability.
 - `roofing-main-repair.js` and the minimal cache-bust reference in `index.html`: the Leads call-to-action on the four existing roofing panels points to this preview. Existing homepage artwork and the four-panel presentation are preserved.
 - Customer project, company vacancy and tradesperson forms have a named field contract matching the staged Edge Function. Each separately records publication, processing, accuracy/authority and email/phone contact choices.
-- The browser preview includes postcode-area validation, local-only photo previews, accessible keyboard tab control, and explicit demo-only submission messages. The preview does **not** submit or send any information.
+- The browser preview includes postcode-area validation (including two-character outward districts such as M1), local-only photo previews, accessible keyboard tab control, and explicit demo-only submission messages. The preview does **not** submit or send any information.
 
 All cards and opportunities on the page are fictional demonstrations, not real vacancies, roofing jobs, companies or workers.
 
@@ -22,7 +22,7 @@ All cards and opportunities on the page are fictional demonstrations, not real v
 The source below is a candidate implementation held under `supabase/preview/`. It is **not connected to the browser preview, deployed, or configured**.
 
 - `supabase/preview/marketplace_schema.sql`: marketplace-only listing, contact, rate-limit, moderation-audit and aggregate usage tables. Browser roles are revoked; RLS is enabled; write/read access is reserved for the server role. The rate-limit and moderation RPCs are security-invoker functions restricted to that server role.
-- `supabase/preview/marketplace-intake-preview/index.ts`: candidate server endpoints for guest project/vacancy/tradesperson intake, approved and unexpired public listing feeds, owner queue, owner moderation, contact routing, aggregate activity events and seven-day personal-data cleanup. The scheduled purge uses its own secret and does not depend on browser ingress headers; its query selects only records whose retention window has elapsed.
+- `supabase/preview/marketplace-intake-preview/index.ts` and `crypto.ts`: candidate server endpoints with a tested HMAC-SHA-256 rate fingerprint for guest project/vacancy/tradesperson intake, approved and unexpired public listing feeds, owner queue, owner moderation, contact routing, aggregate activity events and seven-day personal-data cleanup. The scheduled purge uses its own secret and does not depend on browser ingress headers; its query selects only records whose retention window has elapsed.
 - `supabase/preview/marketplace-intake-preview/deno.json`: Deno dependency configuration.
 - `scripts/audit-marketplace-preview.mjs` and `scripts/test-marketplace-schema.sql`: source/privacy checks and a PostgreSQL fixture intended to run only on a disposable GitHub Actions database.
 
@@ -52,7 +52,7 @@ A green run proves only that the staged source and disposable fixture passed tho
 
 ### Hosted client-IP verification gate
 
-The candidate rate limiter reads only `cf-connecting-ip` and deliberately fails closed unless `MARKETPLACE_TRUSTED_IP_HEADER_VERIFIED=true`. Supabase's log-field reference lists this header among captured API Gateway request headers, but log capture by itself does not establish that caller-supplied values are overwritten before reaching Edge Function code. Before setting the flag in an isolated project, deploy a temporary echo probe, call it with a deliberately forged `CF-Connecting-IP` header, and confirm the function sees the actual caller address rather than the forged value. Remove the probe after testing. If the forged value survives, do not enable this candidate rate limiter or launch guest submissions until a trustworthy ingress control is available.
+The candidate rate limiter derives its per-action client fingerprint with HMAC-SHA-256 using the private `MARKETPLACE_RATE_LIMIT_PEPPER`, and reads only `cf-connecting-ip` and deliberately fails closed unless `MARKETPLACE_TRUSTED_IP_HEADER_VERIFIED=true`. Supabase's log-field reference lists this header among captured API Gateway request headers, but log capture by itself does not establish that caller-supplied values are overwritten before reaching Edge Function code. Before setting the flag in an isolated project, deploy a temporary echo probe, call it with a deliberately forged `CF-Connecting-IP` header, and confirm the function sees the actual caller address rather than the forged value. Remove the probe after testing. If the forged value survives, do not enable this candidate rate limiter or launch guest submissions until a trustworthy ingress control is available.
 
 ## Required before production release
 
