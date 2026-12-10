@@ -76,7 +76,7 @@ INSERT INTO public.roofing_marketplace_listings (
  allow_email_contact,allow_phone_contact,consent_to_contact,consent_to_process,consent_to_accuracy,consent_to_publish,
  company_name,people_type,headcount,duration,status
 ) VALUES (
- 'vacancy','Roofing operatives wanted','Skilled roofers','PO7',
+ 'vacancy','Roofing operatives wanted','Skilled roofers','M1',
  'Fixture only. A test phone-only vacancy for database constraints.',
  'Fixture Manager','07123456789',false,true,true,true,true,true,
  'Fixture Roofing Ltd','Skilled roofers','2-3','Several weeks','pending'
@@ -167,7 +167,7 @@ BEGIN
    RAISE EXCEPTION 'service-role aggregate event insert failed';
  END IF;
  IF NOT EXISTS (SELECT 1 FROM public.roofing_marketplace_listings
-   WHERE listing_type='vacancy' AND allow_phone_contact AND NOT allow_email_contact
+   WHERE listing_type='vacancy' AND area='M1' AND allow_phone_contact AND NOT allow_email_contact
      AND contact_email IS NULL AND contact_phone='07123456789') THEN
    RAISE EXCEPTION 'phone-only company contact preference was not preserved';
  END IF;
