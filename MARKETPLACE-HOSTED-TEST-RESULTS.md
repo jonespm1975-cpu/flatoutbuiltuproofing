@@ -21,9 +21,12 @@ A separate privilege check confirmed:
 
 Project checks also confirmed all five marketplace tables have RLS enabled, the private photo bucket is private and size/MIME constrained, no marketplace browser-role grants exist, the Supabase warning-level security/performance/health issue check returned no findings, and no test data remained after rollback.
 
+## CI verification
+
+GitHub Actions run **48635604190** completed successfully on 10 December 2026. The JavaScript syntax check, marketplace source/privacy audit, Deno type-check, HMAC tests, all five image-metadata regression tests, disposable database schema apply/reapply, RLS and role-permission tests all passed.
+
 ## Still blocked / not claimed as tested
 
-- GitHub Actions must pass the newly added image-metadata regression tests.
 - Hosted trusted-IP header sanitisation remains unproven; `MARKETPLACE_TRUSTED_IP_HEADER_VERIFIED` must stay unset and user-facing API actions remain fail-closed.
 - No owner Auth user exists yet; owner moderation login cannot be tested.
 - Postmark secrets are not configured; no delivery was attempted or claimed.
