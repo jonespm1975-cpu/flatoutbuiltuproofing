@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { hmacSha256Hex } from "./crypto.ts";
+import { stripImageMetadata } from "./image_metadata.ts";
 
 const SITE_ORIGIN = "https://flatoutbuiltuproofing.co.uk";
 const BUCKET = "roofing-marketplace-private";
@@ -373,8 +374,16 @@ Deno.serve(async (req: Request) => {
       return json(400, { error: "One of the selected files is not a valid image." });
     }
     const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+    let sanitisedBytes: Uint8Array;
+    try {
+      sanitisedBytes = stripImageMetadata(bytes, file.type as "image/jpeg" | "image/png" | "image/webp");
+    } catch {
+      if (paths.length) await admin.storage.from(BUCKET).remove(paths);
+      await admin.from("roofing_marketplace_listings").delete().eq("id", listing.id);
+      return json(400, { error: "A photograph could not be safely checked. Please export it as a fresh JPEG, PNG or WebP and try again." });
+    }
     const path = listing.id + "/" + crypto.randomUUID() + "." + extension;
-    const { error: uploadError } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: file.type, upsert: false });
+    const { error: uploadError } = await admin.storage.from(BUCKET).upload(path, sanitisedBytes, { contentType: file.type, upsert: false });
     if (uploadError) {
       if (paths.length) await admin.storage.from(BUCKET).remove(paths);
       await admin.from("roofing_marketplace_listings").delete().eq("id", listing.id);
