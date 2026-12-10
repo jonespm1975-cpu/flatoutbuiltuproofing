@@ -24,3 +24,14 @@ No bidding, subscriptions, paid lead credits, worker marketplace, messaging, ima
 ## Test evidence
 
 Run node --check marketplace-leads.js, node scripts/test-leads-simple-preview.mjs, Deno type-check/tests, and the disposable PostgreSQL schema/permission test. The public GitHub branch contains source only; it must never contain real customer records or credentials.
+
+## Verified isolated-project status — 10 December 2026
+
+- The isolated Supabase project is active; the deployed `marketplace-intake-preview` Edge Function is active at version 3.
+- The customer and roofer forms, and the owner review page, point to the same isolated Supabase project. The two-form UI and owner-page JavaScript passed source-level syntax/structure checks in this review.
+- The four marketplace tables currently contain no records. The test project's Auth user count is zero, so the owner login cannot yet succeed.
+- The `roofing-marketplace-private` storage bucket exists and is marked private. Public and ordinary authenticated roles cannot execute the marketplace RPC functions; the service role can.
+- Row-level security is enabled on the marketplace tables and direct table grants to public roles are revoked. Supabase's informational “RLS enabled, no policy” notices reflect this deliberate deny-by-default setup.
+- No `pg_cron` job is installed yet. The retention worker therefore is not scheduled and must be configured and tested before private records are accepted.
+- The intake function remains fail-closed until the hosted ingress-header verification and rate-limit secret are configured. Owner moderation also still needs a test Auth identity and server-side owner ID.
+- Full hosted form-to-database, owner moderation, contact-delivery, retention and mobile-browser tests have not passed yet. Do not treat source checks as an end-to-end release approval.
