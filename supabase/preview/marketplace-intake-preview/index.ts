@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import { hmacSha256Hex } from "./crypto.ts";
 
 const SITE_ORIGIN = "https://flatoutbuiltuproofing.co.uk";
 const BUCKET = "roofing-marketplace-private";
@@ -22,10 +23,6 @@ const phoneOk = (value: string) => { const digits = value.replace(/\D/g, ""); re
 const validArea = (value: string) => /^[A-Z]{1,2}[0-9][A-Z0-9]?$/.test(value);
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
-async function sha256(value: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 function validImage(bytes: Uint8Array, mime: string) {
   if (mime === "image/jpeg") return bytes.length > 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
   if (mime === "image/png") return bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 && bytes[4] === 13 && bytes[5] === 10 && bytes[6] === 26 && bytes[7] === 10;
@@ -162,7 +159,7 @@ Deno.serve(async (req: Request) => {
   if (!ip || ip.length > 64) return json(503, { error: "Traffic protection is temporarily unavailable. Please try again shortly." });
   const ratePepper = Deno.env.get("MARKETPLACE_RATE_LIMIT_PEPPER") || "";
   if (!ratePepper) return json(503, { error: "Traffic protection is not configured." });
-  const rateKey = await sha256(ratePepper + ":" + action + ":" + ip);
+  const rateKey = await hmacSha256Hex(ratePepper, action + ":" + ip);
   const limits: Record<string, [number, number]> = {
     create_project: [4, 3600], create_vacancy: [4, 3600], create_tradesperson: [4, 3600],
     contact: [12, 3600], list: [90, 60], owner_list: [30, 60], review_listing: [30, 60],
