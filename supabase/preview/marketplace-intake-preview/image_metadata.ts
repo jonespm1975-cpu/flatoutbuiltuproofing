@@ -63,7 +63,7 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
     const payload = bytes.subarray(payloadStart, segmentEnd);
 
     const isIccProfile = marker === 0xe2 &&
-      payload.length >= 12 && ascii(payload, 0, 12) === "ICC_PROFILE";
+      payload.length >= 12 && ascii(payload, 0, 12) === "ICC_PROFILE\\0";
     const keepApplicationSegment =
       marker === 0xe0 || marker === 0xee || isIccProfile;
     const removeMetadata =
@@ -117,6 +117,7 @@ function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
   const kept: Uint8Array[] = [bytes.subarray(0, 12)];
   let offset = 12;
   let foundVp8x = false;
+  let foundMetadataChunk = false;
 
   while (offset + 8 <= bytes.length) {
     const start = offset;
@@ -133,13 +134,15 @@ function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
       chunk[8] &= ~0x0c;
       kept.push(chunk);
       foundVp8x = true;
-    } else if (type !== "EXIF" && type !== "XMP ") {
+    } else if (type === "EXIF" || type === "XMP ") {
+      foundMetadataChunk = true;
+    } else {
       kept.push(bytes.subarray(start, end));
     }
     offset = end;
   }
 
-  if (offset !== bytes.length || !foundVp8x) {
+  if (offset !== bytes.length || (foundMetadataChunk && !foundVp8x)) {
     throw new Error("WebP image has invalid or unsupported chunk layout.");
   }
 
