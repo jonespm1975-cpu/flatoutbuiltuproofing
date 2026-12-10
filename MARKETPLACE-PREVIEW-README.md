@@ -3,7 +3,7 @@
 **Branch:** `marketplace-preview`  
 **Repository visibility:** Public. Do not store real customer records, contact details, photographs, worker profiles, secrets or private messages in this repository.  
 **Production website:** Unchanged. This branch has not been merged into `main` or published through GitHub Pages.  
-**Supabase:** Existing Free project not modified. No migration, storage bucket, Edge Function, secret, policy or scheduled job has been applied or deployed.  
+**Supabase:** Production Free project not modified. A separate Free test project (`flat-out-marketplace-test`, eu-west-2) has the marketplace schema, private photo bucket and `marketplace-intake-preview` Edge Function deployed. Custom secrets, owner Auth user and retention schedule remain unconfigured; no real customer data has been added.  
 **Payments and email:** Stripe and existing membership/course payments are untouched. Postmark remains the only proposed email provider; no credentials were added and no email has been sent.
 
 ## What this preview contains
@@ -19,7 +19,7 @@ All cards and opportunities on the page are fictional demonstrations, not real v
 
 ## Staged server-side implementation
 
-The source below is a candidate implementation held under `supabase/preview/`. It is **not connected to the browser preview, deployed, or configured**.
+The source below is the staged server implementation under `supabase/preview/`. It is deployed to the isolated test project, but it is **not connected to the browser preview**. The public-facing preview remains demonstration-only and does not submit or send information.
 
 - `supabase/preview/marketplace_schema.sql`: marketplace-only listing, contact, rate-limit, moderation-audit and aggregate usage tables. Browser roles are revoked; RLS is enabled; write/read access is reserved for the server role. The rate-limit and moderation RPCs are security-invoker functions restricted to that server role.
 - `supabase/preview/marketplace-intake-preview/index.ts` and `crypto.ts`: candidate server endpoints with a tested HMAC-SHA-256 rate fingerprint for guest project/vacancy/tradesperson intake, approved and unexpired public listing feeds, owner queue, owner moderation, contact routing, aggregate activity events and seven-day personal-data cleanup. The scheduled purge uses its own secret and does not depend on browser ingress headers; its query selects only records whose retention window has elapsed.
@@ -33,14 +33,14 @@ The source below is a candidate implementation held under `supabase/preview/`. I
 - Phone contact reveals the listing phone number only after the owner opted into phone contact and a contact request is made. No SMS provider is used.
 - Public listing responses omit private names, email addresses and phone numbers.
 - Submissions accept outward postcode districts only; no full street address is requested or stored.
-- Photos are stored in a private bucket, up to four images of JPEG/PNG/WebP, no more than 4 MB each. The candidate validates MIME and file signatures. Original uploads may contain EXIF/GPS location metadata, so public listing feeds deliberately return no photo URLs until metadata stripping is implemented and verified. The owner-only moderation queue can inspect private originals using short-lived signed links.
+- Photos are stored in a private bucket, up to four images of JPEG/PNG/WebP, no more than 4 MB each. The candidate validates MIME and file signatures, then strips standard JPEG EXIF/IPTC/comment, PNG EXIF/text/time, and WebP EXIF/XMP metadata before storage while retaining image data and colour profiles. Dedicated synthetic regression tests have been added to CI but must pass before this protection is treated as verified. Public listing feeds deliberately return no photo URLs until the sanitiser and full upload journey have passed hosted tests. The owner-only moderation queue can inspect stored images using short-lived signed links.
 - Owner moderation requires a verified Supabase user token and a server-side configured owner user ID. Status changes and audit records use one database function.
 - Closed, rejected or expired listings enter a seven-day retention window. Contact creation and the database retention scrub now lock the same listing row: a contact is either recorded before cleanup and removed by it, or rejected after the listing closes/is purged. The candidate retention action removes attached photos and atomically deletes contact messages and scrubs private contact fields. A secured scheduled invocation and hosted runtime purge test remain to be configured.
 - Aggregate marketplace insight events are limited to approved event, section and source categories. The event table has no columns for names, email, phone, IP address, message text, job descriptions or photos. The UI is not wired to emit events yet.
 
 ## What automated checks mean
 
-The GitHub Actions workflow checks public-page and owner-console source behaviour, form/API field alignment, browser privacy boundaries, Deno types and a PostgreSQL 16 fixture for schema creation, RLS, browser-role denial, server-role operations, contact-choice constraints and moderation/analytics integrity.
+The GitHub Actions workflow checks public-page and owner-console source behaviour, form/API field alignment, browser privacy boundaries, Deno types, HMAC and image-metadata regression tests, and a PostgreSQL 16 fixture for schema creation, RLS, browser-role denial, server-role operations, contact-choice constraints and moderation/analytics integrity.
 
 A green run proves only that the staged source and disposable fixture passed those checks. It does not prove:
 - that the candidate works against your actual Supabase environment;
@@ -56,8 +56,8 @@ The candidate rate limiter derives its per-action client fingerprint with HMAC-S
 
 ## Required before production release
 
-1. Build and test an isolated Supabase test deployment, without modifying production records or secrets.
-2. Owner-only moderation screen is now staged in `marketplace-owner.html`; verify it against an isolated Supabase deployment. Do not put a fixed owner ID or service credentials in browser code.
+1. The isolated Supabase Free test project is provisioned and the marketplace schema, private bucket and candidate Edge Function are deployed. Production remains untouched.
+2. The owner-only moderation screen is staged in `marketplace-owner.html`; create the dedicated test Auth identity and verify the server-side owner check. Do not put a fixed owner ID or service credentials in browser code.
 3. Connect the UI to the API only after the isolated backend is verified. Test all three listing types and both contact preferences, including consent mismatches and unauthorised access.
 4. Supabase supplies the reserved `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` values to hosted Edge Functions; do not try to create or override those reserved secrets. After owner review, configure only the custom secrets directly in the isolated Supabase project: `MARKETPLACE_RATE_LIMIT_PEPPER`, `MARKETPLACE_OWNER_USER_ID`, `MARKETPLACE_RETENTION_SECRET`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM_EMAIL`, and optionally `POSTMARK_MESSAGE_STREAM`. Also set `MARKETPLACE_TRUSTED_IP_HEADER_VERIFIED=true` only after the isolated hosted ingress spoof-test below passes; otherwise leave it unset so public requests fail closed. Never put secrets in GitHub or chat.
 5. Verify the Postmark sender/domain and authorise a controlled test delivery. No email should be sent before that authorisation.
