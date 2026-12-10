@@ -1,0 +1,38 @@
+name: Marketplace hosted ingress header probe
+
+on:
+  push:
+    branches:
+      - marketplace-preview
+    paths:
+      - .github/workflows/marketplace-ingress-probe.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send a non-writing forged client-IP probe to the isolated test function
+        env:
+          SUPABASE_URL: https://fmnmnpolngtchtdtexrl.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_fMTtbrt3iLjbC-PNj6HxRg_okFhz_0a
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --max-time 20 --request POST \
+            "${SUPABASE_URL}/functions/v1/marketplace-intake-preview?probe=ingress-20261210b" \
+            --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            --header "Content-Type: application/json" \
+            --header "CF-Connecting-IP: 198.51.100.77" \
+            --data '{"action":"list","listing_type":"project"}')"
+          echo "Isolated marketplace endpoint returned HTTP ${status}."
+          case "${status}" in
+            200|401|403|429|503) ;;
+            *) echo "Unexpected gateway response."; exit 1 ;;
+          esac
+          echo "No listing, contact, photo, email or payment write was requested.";
