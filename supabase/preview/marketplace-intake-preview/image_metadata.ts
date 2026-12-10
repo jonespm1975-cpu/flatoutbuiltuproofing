@@ -63,7 +63,7 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
     const payload = bytes.subarray(payloadStart, segmentEnd);
 
     const isIccProfile = marker === 0xe2 &&
-      payload.length >= 12 && ascii(payload, 0, 12) === "ICC_PROFILE\\0";
+      payload.length >= 12 && ascii(payload, 0, 12) === "ICC_PROFILE\0";
     const keepApplicationSegment =
       marker === 0xe0 || marker === 0xee || isIccProfile;
     const removeMetadata =
