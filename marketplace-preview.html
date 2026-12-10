@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<meta name="description" content="Flat Out Roofing Marketplace preview — post roofing projects, find roofing work and help companies source skilled tradespeople across the UK.">
+<meta name="robots" content="noindex,nofollow">
+<title>Roofing Marketplace | Flat Out Built-Up Roofing</title>
+<style>
+:root{color-scheme:dark;--bg:#070707;--panel:#101010;--panel2:#17130d;--gold:#d8ad5d;--gold2:#ffe5a6;--line:#8a6834;--muted:#d0c5ae;--green:#9bd3ac;--red:#efb2a8}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:#050505}
+body{margin:0;min-height:100vh;color:#f7f0e2;background:radial-gradient(ellipse at 50% -8%,#875b1d30,transparent 42%),repeating-linear-gradient(45deg,#101010 0,#101010 2px,#0b0b0b 2px,#0b0b0b 5px);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background:repeating-linear-gradient(135deg,transparent 0 5px,#777 5px 6px,transparent 6px 11px);mix-blend-mode:screen}
+a{color:var(--gold2)}
+button,input,select,textarea{font:inherit}
+button,a,input,select,textarea{ -webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #fff1c9;outline-offset:3px}
+.shell{position:relative;max-width:1240px;margin:auto;padding:14px clamp(12px,2.5vw,28px) 30px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:8px 0 15px;border-bottom:1px solid #aa824755}
+.brand{display:block;flex:0 1 250px;min-width:0}
+.brand img{display:block;width:min(100%,245px);height:auto;max-height:88px;object-fit:contain}
+.header-right{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+.nav{display:flex;justify-content:flex-end;gap:7px 17px;flex-wrap:wrap}
+.nav a{color:#f5e5c5;text-decoration:none;font-size:13px;font-weight:650}
+.nav a:hover{color:var(--gold2);text-decoration:underline}
+.preview-flag{padding:5px 10px;border:1px solid var(--gold);border-radius:99px;color:var(--gold2);font-size:10px;font-weight:800;letter-spacing:.13em;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr);gap:22px;align-items:center;margin:22px 0 18px;padding:clamp(20px,4vw,42px);border:1px solid var(--gold);border-radius:17px;background:linear-gradient(100deg,#080808f7 0%,#0d0d0dea 48%,#0b0b0b9e 100%),url("assets/roofing-photography/commercial-roof-wide.webp") center/cover;box-shadow:0 16px 40px #000a,inset 0 0 0 4px #080808,inset 0 0 0 5px #c99b4d38}
+.kicker{display:block;color:var(--gold2);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.hero h1{margin:10px 0 12px;font:italic 900 clamp(34px,6.2vw,66px)/.98 Georgia,serif;letter-spacing:-.035em;text-shadow:0 4px 15px #000}
+.hero h1 em{color:var(--gold2);font-style:normal}
+.hero p{max-width:65ch;color:#eee3cf;margin:0 0 17px}
+.hero-art{position:relative;min-height:230px;display:flex;align-items:center;justify-content:center}
+.hero-art img{display:block;width:100%;max-height:280px;object-fit:cover;aspect-ratio:1.65;border:1px solid #bd9554;border-radius:12px;box-shadow:0 0 22px #d5a54d32}
+.hero-art:after{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;background:linear-gradient(120deg,transparent 30%,#ffe4a31a 48%,transparent 66%)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border:1px solid #e7c783;border-radius:8px;background:linear-gradient(160deg,#f6dfa8,#c89542 56%,#8c6029);color:#140e05;text-decoration:none;font-size:14px;font-weight:850;cursor:pointer;box-shadow:inset 0 1px 2px #fff8,0 5px 14px #0008}
+.btn:hover{filter:brightness(1.1)}
+.btn.secondary{background:linear-gradient(150deg,#302719,#0d0d0d);color:#f9e3b2;border-color:#a98549}
+.btn.small{min-height:38px;padding:7px 12px;font-size:12px}
+.demo-banner{display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:13px 15px;border:1px solid #a98549;border-radius:10px;background:linear-gradient(100deg,#241a0a,#111);color:#f5d99f;font-size:13px}
+.demo-banner strong{color:#ffe5a6}
+.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 20px}
+.quick-card{position:relative;overflow:hidden;padding:17px;border:1px solid #a27d42;border-radius:13px;background:linear-gradient(145deg,#1c1913,#080808 70%);box-shadow:inset 0 0 0 3px #080808,inset 0 0 0 4px #9b733d2b,0 8px 22px #0007}
+.quick-card:before{content:"";position:absolute;inset:-30% auto -30% -50%;width:45%;background:linear-gradient(90deg,transparent,#fff1,transparent);transform:rotate(20deg);pointer-events:none}
+.quick-icon{display:grid;place-items:center;width:45px;height:45px;margin-bottom:10px;border:1px solid var(--gold);border-radius:11px;background:radial-gradient(circle,#5d441b,#12100c 70%);color:var(--gold2);font-size:25px}
+.quick-card h2{margin:0 0 6px;color:var(--gold2);font:italic 700 22px Georgia,serif}
+.quick-card p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.quick-card .btn{width:100%}
+.metric-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 20px}
+.metric{padding:12px;text-align:center;border:1px solid #70562e;border-radius:9px;background:#0a0a0a}
+.metric strong{display:block;color:var(--gold2);font:700 22px Georgia,serif}
+.metric span{display:block;color:var(--muted);font-size:11px}
+.workspace{margin-top:17px;border:1px solid #8e6c39;border-radius:15px;background:linear-gradient(145deg,#15130f,#090909 50%,#12100c);box-shadow:inset 0 0 0 3px #080808,0 12px 28px #0008;padding:clamp(12px,2.5vw,24px)}
+.workspace-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+.workspace-head h2{margin:4px 0 0;color:#fae2b0;font:italic 700 clamp(24px,4vw,34px) Georgia,serif}
+.workspace-head p{margin:4px 0 0;max-width:60ch;color:var(--muted);font-size:12px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+.tab{min-height:48px;padding:9px 8px;border:1px solid #8d6e3d;border-radius:8px;background:linear-gradient(140deg,#252017,#090909);color:#f1dfbd;font-size:13px;font-weight:750;cursor:pointer}
+.tab[aria-selected="true"]{background:linear-gradient(160deg,#f4dda6,#d1a45a 55%,#94652d);color:#160f06;border-color:#ffe2a1;box-shadow:0 0 15px #d6a54a3b}
+.panel[hidden]{display:none!important}
+.panel{padding:clamp(12px,2vw,19px);border:1px solid #614d2e;border-radius:11px;background:linear-gradient(145deg,#1b1812,#090909 65%)}
+.panel h3{margin:5px 0 7px;color:#f5dda9;font:italic 700 clamp(22px,3.7vw,31px) Georgia,serif}
+.intro{margin:0 0 14px;color:var(--muted);font-size:13px}
+.filters{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin:13px 0}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field.full{grid-column:1/-1}
+label{color:#ead7b2;font-size:12px;font-weight:700}
+input,select,textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #765d35;border-radius:7px;background:#080808;color:#fff5df;font-size:15px}
+textarea{min-height:110px;resize:vertical}
+input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0;accent-color:#d8ad5d}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.checkbox-list{display:grid;gap:9px;margin:14px 0}
+.checkbox-list label{display:flex;align-items:flex-start;gap:9px;font-weight:500;color:#e6d7b9;line-height:1.4}
+.card-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:14px}
+.listing{padding:14px;border:1px solid #70562f;border-radius:10px;background:linear-gradient(145deg,#201b12,#0b0b0b)}
+.listing-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.listing h4{margin:4px 0;color:#ffe3aa;font:700 19px Georgia,serif}
+.listing p{margin:5px 0;color:var(--muted);font-size:12px}
+.pill{display:inline-block;padding:3px 7px;border:1px solid #8b6d3b;border-radius:99px;color:#e9c982;font-size:10px;font-weight:750;letter-spacing:.05em}
+.listing .btn{margin-top:9px}
+.form-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+.status{min-height:25px;margin-top:12px;color:var(--green);font-size:13px}
+.status.error{color:var(--red)}
+.small-note{margin:12px 0 0;color:#b9ad95;font-size:11px;line-height:1.5}
+.photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:9px}
+.photo-item{min-width:0;border:1px solid #70562f;border-radius:7px;overflow:hidden;background:#090909}
+.photo-item img{display:block;width:100%;aspect-ratio:1.3;object-fit:cover}
+.photo-item span{display:block;padding:5px;font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.info-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.info{padding:13px;border:1px solid #59462a;border-radius:9px;background:#0b0b0b}
+.info strong{display:block;color:#f5dca8;font-size:13px}
+.info p{margin:5px 0 0;color:var(--muted);font-size:11px}
+.security{margin-top:18px;padding:17px;border:1px solid #7b6138;border-radius:11px;background:linear-gradient(110deg,#1a160f,#090909)}
+.security h3{margin:0 0 9px;color:#f5dca8;font:italic 700 21px Georgia,serif}
+.security-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.security-grid p{margin:0;color:var(--muted);font-size:12px}
+.footer{margin-top:23px;padding:17px 0 5px;border-top:1px solid #70552e;color:#bdb19a;font-size:11px}
+.footer nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.footer a{color:#eed39c}
+.honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.hero-art{min-height:0}.hero-art img{max-height:210px}.nav{gap:6px 11px}.quick-grid{gap:9px}.quick-card{padding:13px}.quick-card h2{font-size:19px}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.security-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{padding:10px 10px 22px}.header{align-items:flex-start;gap:9px}.brand{flex:0 0 125px}.brand img{max-height:60px}.header-right{gap:7px}.nav{max-width:215px;justify-content:flex-end}.nav a{font-size:10px}.preview-flag{font-size:8px;padding:4px 7px}.hero{margin-top:13px;padding:17px}.hero h1{font-size:clamp(34px,10vw,47px)}.hero-art img{aspect-ratio:1.8}.quick-grid{grid-template-columns:1fr}.quick-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 10px}.quick-icon{grid-row:1/4}.quick-card h2{margin:0}.quick-card p{margin:4px 0 7px}.quick-card .btn{grid-column:2;width:auto;justify-self:start}.metric-row{grid-template-columns:repeat(2,minmax(0,1fr))}.filters,.form-grid,.two-col{grid-template-columns:1fr}.field.full{grid-column:auto}.card-list{grid-template-columns:1fr}.info-strip{grid-template-columns:1fr}.security-grid{grid-template-columns:1fr}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tab{font-size:12px}.workspace{padding:10px}.panel{padding:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="header">
+<a class="brand" href="index.html" aria-label="Flat Out Built-Up Roofing home"><img src="assets/flat-out-built-up-roofing-logo.svg" alt="Flat Out Built-Up Roofing — Training, Skills, Safety, Real Roofing" width="640" height="256"></a>
+<div class="header-right">
+<nav class="nav" aria-label="Marketplace navigation">
+<a href="index.html">Academy home</a><a href="#marketplace-workspace" data-open="jobs">Find work</a><a href="#marketplace-workspace" data-open="customer">Post a job</a><a href="#marketplace-workspace" data-open="contractors">Find a contractor</a><a href="#marketplace-workspace" data-open="labour">Find labour</a>
+</nav><span class="preview-flag">PREVIEW BUILD</span>
+</div>
+</header>
+
+<main>
+<section class="hero" aria-labelledby="hero-title">
+<div>
+<span class="kicker">Flat Out Built-Up Roofing · UK Marketplace</span>
+<h1 id="hero-title">The Roofing <em>Marketplace.</em></h1>
+<p>One place for customers to describe roofing work, contractors to find opportunities, and larger companies to source skilled tradespeople and labour.</p>
+<p>Customers can post as a guest. Approved businesses and available tradespeople can connect directly, using contact choices and permissions set by the people involved.</p>
+<div class="hero-actions">
+<button class="btn" type="button" data-open="customer">Post a roofing job <span aria-hidden="true">›</span></button>
+<button class="btn secondary" type="button" data-open="jobs">Find roofing work</button>
+<button class="btn secondary" type="button" data-open="labour">Source skilled labour</button>
+</div>
+</div>
+<div class="hero-art"><img src="assets/roofing-photography/commercial-roof-wide.webp" alt="Flat commercial roof, illustrative marketplace roofing project photograph" loading="eager"></div>
+</section>
+
+<div class="demo-banner" role="note"><span aria-hidden="true">◆</span><div><strong>Isolated preview — not live.</strong> This preview lets you explore the customer, contractor and workforce journeys. Form submissions and photo selections are demonstrations only; nothing is uploaded, stored, emailed or published. No live website, customer data, payments or membership settings are changed.</div></div>
+
+<section class="quick-grid" aria-label="Marketplace routes">
+<article class="quick-card"><div class="quick-icon" aria-hidden="true">⌂</div><h2>Post a roofing job</h2><p>Tell contractors what needs doing, where the project is and add roof photographs.</p><button class="btn" type="button" data-open="customer">I'm a customer</button></article>
+<article class="quick-card"><div class="quick-icon" aria-hidden="true">⚒</div><h2>Find roofing work</h2><p>Search project opportunities by area and roofing discipline. Contact is based on permission.</p><button class="btn" type="button" data-open="jobs">I'm a contractor</button></article>
+<article class="quick-card"><div class="quick-icon" aria-hidden="true">♙</div><h2>Find skilled labour</h2><p>Give larger firms a route to source roofers, gangs, labourers and specialist subcontractors.</p><button class="btn" type="button" data-open="labour">We're a company</button></article>
+</section>
+
+<section class="metric-row" aria-label="Marketplace features">
+<div class="metric"><strong>01</strong><span>Guest customer posting</span></div><div class="metric"><strong>02</strong><span>Direct two-way contact</span></div><div class="metric"><strong>03</strong><span>Trade availability</span></div><div class="metric"><strong>04</strong><span>Workforce sourcing</span></div>
+</section>
+
+<section class="workspace" id="marketplace-workspace" aria-labelledby="workspace-title">
+<div class="workspace-head"><div><span class="kicker">Marketplace workspace</span><h2 id="workspace-title">Choose your route</h2><p>Four clear journeys, all within the Flat Out academy website.</p></div><span class="pill">Illustrative listings only</span></div>
+<div class="tabs" role="tablist" aria-label="Marketplace journeys">
+<button class="tab" type="button" role="tab" id="tab-jobs" aria-controls="panel-jobs" aria-selected="true" data-tab="jobs">Find roofing work</button>
+<button class="tab" type="button" role="tab" id="tab-customer" aria-controls="panel-customer" aria-selected="false" data-tab="customer">Post a roofing job</button>
+<button class="tab" type="button" role="tab" id="tab-contractors" aria-controls="panel-contractors" aria-selected="false" data-tab="contractors">Find a contractor</button>
+<button class="tab" type="button" role="tab" id="tab-labour" aria-controls="panel-labour" aria-selected="false" data-tab="labour">Find skilled labour</button>
+<button class="tab" type="button" role="tab" id="tab-worker" aria-controls="panel-worker" aria-selected="false" data-tab="worker">I'm available for work</button>
+</div>
+
+<section class="panel" id="panel-jobs" role="tabpanel" aria-labelledby="tab-jobs">
+<span class="kicker">01 / Contractor opportunities</span><h3>Find roofing work</h3>
+<p class="intro">Search example project cards by postcode district and roofing discipline. The live service will show only approved listings and will not expose customer contact details publicly.</p>
+<div class="filters">
+<div class="field"><label for="job-area-filter">Area / outward postcode</label><input id="job-area-filter" type="search" placeholder="e.g. PO7, GU34 or SO15" maxlength="8"></div>
+<div class="field"><label for="job-system-filter">Roofing discipline</label><select id="job-system-filter"><option value="all">All roofing disciplines</option><option value="built-up">Built-Up / flat roofing</option><option value="tile-slate">Tile &amp; slate</option><option value="metal-sheet">Metal &amp; sheet</option><option value="liquid-applied">Liquid applied</option></select></div>
+<button class="btn small" type="button" id="job-filter-clear">Clear filters</button>
+</div>
+<p class="small-note">Example listings below are fictitious preview records, not live jobs or customer enquiries.</p>
+<div class="card-list" id="job-listings">
+<article class="listing" data-area="po7" data-system="built-up"><div class="listing-top"><span class="pill">Example listing</span><span class="pill">Domestic</span></div><h4>Flat roof renewal</h4><p><b>Area:</b> PO7 · South East</p><p><b>System:</b> Built-Up / flat roofing</p><p><b>Work:</b> Replace existing garage roof covering · planning stage</p><button class="btn secondary small" type="button" data-demo-contact="job">Preview contact route</button></article>
+<article class="listing" data-area="gu34" data-system="tile-slate"><div class="listing-top"><span class="pill">Example listing</span><span class="pill">Residential</span></div><h4>Tile and slate repairs</h4><p><b>Area:</b> GU34 · South East</p><p><b>System:</b> Tile &amp; slate</p><p><b>Work:</b> Localised repair and inspection · within a month</p><button class="btn secondary small" type="button" data-demo-contact="job">Preview contact route</button></article>
+<article class="listing" data-area="so50" data-system="liquid-applied"><div class="listing-top"><span class="pill">Example listing</span><span class="pill">Commercial</span></div><h4>Roof coating project</h4><p><b>Area:</b> SO50 · South East</p><p><b>System:</b> Liquid applied</p><p><b>Work:</b> Commercial roof inspection and specification enquiry</p><button class="btn secondary small" type="button" data-demo-contact="job">Preview contact route</button></article>
+<article class="listing" data-area="rg2" data-system="metal-sheet"><div class="listing-top"><span class="pill">Example listing</span><span class="pill">Industrial</span></div><h4>Metal roof maintenance</h4><p><b>Area:</b> RG2 · South</p><p><b>System:</b> Metal &amp; sheet</p><p><b>Work:</b> Planned maintenance opportunity</p><button class="btn secondary small" type="button" data-demo-contact="job">Preview contact route</button></article>
+</div>
+<p class="status" id="job-filter-status" role="status" aria-live="polite">Showing all four example listings.</p>
+</section>
+
+<section class="panel" id="panel-contractors" role="tabpanel" aria-labelledby="tab-contractors" hidden>
+<span class="kicker">Customer directory</span><h3>Find a roofing contractor</h3>
+<p class="intro">Browse example company cards by service and general region. The live directory will use owner-approved businesses and only the business contact routes each company has chosen to publish.</p>
+<div class="card-list">
+<article class="listing"><span class="pill">Example business · preview</span><h4>South Coast Flat Roofing</h4><p><b>Services:</b> Built-Up / felt roofing · liquid applied systems</p><p><b>Coverage:</b> Hampshire · South Coast</p><p class="small-note">Example company card. Not a real listing or verified recommendation.</p><button class="btn secondary small" type="button" data-demo-contact="contractor">Preview company contact</button></article>
+<article class="listing"><span class="pill">Example business · preview</span><h4>Southern Tile &amp; Slate</h4><p><b>Services:</b> Tile repairs · slate roofing · maintenance</p><p><b>Coverage:</b> Hampshire · Surrey · West Sussex</p><p class="small-note">Example company card. Not a real listing or verified recommendation.</p><button class="btn secondary small" type="button" data-demo-contact="contractor">Preview company contact</button></article>
+<article class="listing"><span class="pill">Example business · preview</span><h4>Metal Roof &amp; Cladding Team</h4><p><b>Services:</b> Metal and sheet roofing · cladding</p><p><b>Coverage:</b> South East England</p><p class="small-note">Example company card. Not a real listing or verified recommendation.</p><button class="btn secondary small" type="button" data-demo-contact="contractor">Preview company contact</button></article>
+</div>
+</section>
+
+<section class="panel" id="panel-customer" role="tabpanel" aria-labelledby="tab-customer" hidden>
+<span class="kicker">02 / Customer project post</span><h3>Post a roofing job</h3>
+<p class="intro">No account required in the planned customer journey. Use an outward postcode area only — do not enter a full home address. Your contact details stay private and are shared only in line with your choices.</p>
+<form id="customer-form" novalidate><input type="hidden" name="action" value="create_project">
+<div class="form-grid">
+<div class="field full"><label for="customer-headline">Project headline</label><input id="customer-headline" name="headline" required minlength="5" maxlength="120" placeholder="e.g. Flat roof replacement"></div>
+<div class="field"><label for="customer-roof">Roofing discipline</label><select id="customer-roof" name="category" required><option value="built-up">Built-Up / flat roofing</option><option value="tile-slate">Tile &amp; slate roofing</option><option value="metal-sheet">Metal &amp; sheet roofing</option><option value="liquid-applied">Liquid applied roofing</option><option value="other">Other roofing work</option></select></div>
+<div class="field"><label for="customer-property">Project type</label><select id="customer-property" name="property_type"><option>Residential</option><option>Commercial</option><option>Industrial</option><option>Public sector</option><option>Other</option></select></div>
+<div class="field"><label for="customer-area">UK postcode area / district</label><input id="customer-area" name="area" required maxlength="8" placeholder="e.g. PO7 or GU34" autocomplete="postal-code"></div>
+<div class="field"><label for="customer-timescale">When is the work needed?</label><select id="customer-timescale" name="timescale"><option>As soon as possible</option><option>Within 4 weeks</option><option>1–3 months</option><option>Planning / tender stage</option></select></div>
+<div class="field full"><label for="customer-description">Short description of the work</label><textarea id="customer-description" name="description" required minlength="10" maxlength="1200" placeholder="Describe the roof, the work needed and any useful access or timing information. Do not include your full address or sensitive details."></textarea></div>
+<div class="field full"><label for="customer-photos">Roof photographs (optional)</label><input id="customer-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="small-note">Preview limits: up to 4 images, JPEG / PNG / WebP, 4 MB per image. The live version will use private storage; this preview does not upload anything.</span><div class="photo-grid" id="customer-photo-preview" aria-live="polite"></div></div>
+<div class="field"><label for="customer-contact-name">Your name (private)</label><input id="customer-contact-name" name="contact_name" required minlength="2" maxlength="100" autocomplete="name"></div>
+<div class="field"><label for="customer-email">Contact email</label><input id="customer-email" name="contact_email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email"></div>
+<div class="field"><label for="customer-phone">Contact phone (optional)</label><input id="customer-phone" name="contact_phone" type="tel" maxlength="30" placeholder="Your preferred number" autocomplete="tel"></div>
+</div>
+<div class="checkbox-list">
+<label><input type="checkbox" id="customer-email-ok" name="allow_email_contact" value="true"> Approved contractors may email me about this specific project.</label>
+<label><input type="checkbox" id="customer-phone-ok" name="allow_phone_contact" value="true"> Approved contractors may phone or text me about this specific project.</label>
+<label><input type="checkbox" id="customer-publish-ok" name="consent_to_publish" value="true" required> I agree that the project summary and selected photographs may be shown publicly after review, without my private contact details.</label>
+<label><input type="checkbox" id="customer-privacy-ok" name="consent_to_process" value="true" required> I have read the privacy information and agree to my details being used to handle this project request.</label>
+<label><input type="checkbox" id="customer-accuracy-ok" name="consent_to_accuracy" value="true" required> I confirm I am entitled to share these project details and photographs.</label>
+</div>
+<input class="honeypot" id="customer-website" name="website_confirm" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="form-actions"><button class="btn" type="submit">Preview my job post</button><button class="btn secondary" type="reset">Clear form</button></div>
+<p class="status" id="customer-status" role="status" aria-live="polite"></p>
+</form>
+</section>
+
+<section class="panel" id="panel-labour" role="tabpanel" aria-labelledby="tab-labour" hidden>
+<span class="kicker">03 / Company workforce request</span><h3>Find skilled labour and roofing trades</h3>
+<p class="intro">For larger roofing contractors and companies sourcing operatives, skilled roofers, labourers, gangs, supervisors or specialist subcontractors.</p>
+<form id="company-form" novalidate><input type="hidden" name="action" value="create_vacancy">
+<div class="form-grid">
+<div class="field full"><label for="company-headline">Vacancy headline</label><input id="company-headline" name="headline" required minlength="5" maxlength="120" placeholder="e.g. Flat roofing operatives required"></div>
+<div class="field"><label for="company-name">Company name</label><input id="company-name" name="company_name" required minlength="2" maxlength="100"></div>
+<div class="field"><label for="company-area">Work location / outward postcode</label><input id="company-area" name="area" required maxlength="8" placeholder="e.g. PO7, GU34 or SO15"></div>
+<div class="field"><label for="company-people">People required</label><select id="company-people" name="people_type"><option>Skilled flat roofers</option><option>General roofing operatives</option><option>Roofing gang / team</option><option>Labourers / mates</option><option>Site supervisors / forepersons</option><option>Specialist subcontractors</option><option>Multiple roles</option></select></div>
+<div class="field"><label for="company-headcount">Number of people</label><select id="company-headcount" name="headcount"><option>1</option><option>2–3</option><option>4–6</option><option>7–10</option><option>10+</option></select></div>
+<div class="field"><label for="company-start">Start date</label><select id="company-start" name="timescale"><option>Immediate</option><option>Within 2 weeks</option><option>Within a month</option><option>Future project / ongoing</option></select></div>
+<div class="field"><label for="company-duration">Duration</label><select id="company-duration" name="duration"><option>1–3 days</option><option>1–2 weeks</option><option>Several weeks</option><option>Long-term / ongoing</option></select></div>
+<div class="field full"><label for="company-skills">Skills, systems or experience required</label><textarea id="company-skills" name="description" required minlength="10" maxlength="1000" placeholder="Describe the roofing systems, experience, training or site requirements. Include any relevant engagement details."></textarea></div>
+<div class="field"><label for="company-email">Business email</label><input id="company-email" name="contact_email" type="email" maxlength="254" autocomplete="email"></div>
+<div class="field"><label for="company-phone">Business phone (optional)</label><input id="company-phone" name="contact_phone" type="tel" maxlength="30" autocomplete="tel"></div>
+</div>
+<div class="field"><label for="company-contact-name">Contact name (private)</label><input id="company-contact-name" name="contact_name" required minlength="2" maxlength="100" autocomplete="name"></div>
+<div class="checkbox-list">
+<label><input type="checkbox" id="company-authorised" name="consent_to_accuracy" value="true" required> I am authorised to post this workforce requirement on behalf of the company.</label>
+<label><input type="checkbox" id="company-email-ok" name="allow_email_contact" value="true"> Available tradespeople may email our business about this requirement.</label>
+<label><input type="checkbox" id="company-phone-ok" name="allow_phone_contact" value="true"> Available tradespeople may phone our business about this requirement.</label>
+<label><input type="checkbox" id="company-publish-ok" name="consent_to_publish" value="true" required> I agree to publish this company vacancy after review.</label>
+<label><input type="checkbox" id="company-privacy-ok" name="consent_to_process" value="true" required> I agree to the marketplace privacy and contact rules.</label>
+</div>
+<div class="form-actions"><button class="btn" type="submit">Preview workforce request</button><button class="btn secondary" type="reset">Clear form</button></div>
+<p class="status" id="company-status" role="status" aria-live="polite"></p>
+</form>
+<h3>Example tradespeople available</h3><p class="intro">Fictional profile cards to show how an approved company could find people who have chosen to be discoverable.</p>
+<div class="card-list">
+<article class="listing"><span class="pill">Sample profile · demo</span><h4>Built-Up Roofer</h4><p><b>Area:</b> PO / Hampshire</p><p><b>Availability:</b> Available now</p><p><b>Skills:</b> Built-up felt roofing · refurbishment</p><button class="btn secondary small" type="button" data-demo-contact="worker">Preview worker contact</button></article>
+<article class="listing"><span class="pill">Sample profile · demo</span><h4>Roofing Gang</h4><p><b>Area:</b> GU / Surrey &amp; Hampshire</p><p><b>Availability:</b> Within 2 weeks</p><p><b>Skills:</b> Flat roofing · site teams</p><button class="btn secondary small" type="button" data-demo-contact="worker">Preview worker contact</button></article>
+<article class="listing"><span class="pill">Sample profile · demo</span><h4>Roofing Labourer</h4><p><b>Area:</b> SO / Hampshire</p><p><b>Availability:</b> Available now</p><p><b>Skills:</b> General roofing support · materials handling</p><button class="btn secondary small" type="button" data-demo-contact="worker">Preview worker contact</button></article>
+</div>
+</section>
+
+<section class="panel" id="panel-worker" role="tabpanel" aria-labelledby="tab-worker" hidden>
+<span class="kicker">04 / Trade availability profile</span><h3>Let companies know you're available</h3>
+<p class="intro">Create an optional availability profile. Only your display name, skills, general work area and availability are intended for company discovery. Your email and phone stay private.</p>
+<form id="worker-form" novalidate><input type="hidden" name="action" value="create_tradesperson">
+<div class="form-grid">
+<div class="field full"><label for="worker-headline">Profile headline</label><input id="worker-headline" name="headline" required minlength="5" maxlength="120" placeholder="e.g. Experienced built-up felt roofer available"></div>
+<div class="field"><label for="worker-name">Public display name / trading name</label><input id="worker-name" name="display_name" required minlength="2" maxlength="80"></div>
+<div class="field"><label for="worker-trade">Main trade</label><select id="worker-trade" name="category"><option>Built-Up / felt roofer</option><option>Tile &amp; slate roofer</option><option>Metal &amp; sheet roofer</option><option>Liquid applied specialist</option><option>General roofing operative</option><option>Labourer / mate</option><option>Supervisor / foreperson</option><option>Specialist subcontractor</option></select></div>
+<div class="field"><label for="worker-area">General work area</label><input id="worker-area" name="area" required maxlength="8" placeholder="e.g. PO7, GU34 or SO15"></div>
+<div class="field"><label for="worker-availability">Availability</label><select id="worker-availability" name="availability"><option>Available now</option><option>Available within 2 weeks</option><option>Available next month</option><option>Occasional / weekends</option><option>Future availability</option></select></div>
+<div class="field full"><label for="worker-skills">Experience and skills</label><textarea id="worker-skills" name="description" required minlength="10" maxlength="1000" placeholder="Systems worked on, experience, training, tickets and the type of work you are looking for."></textarea></div>
+<div class="field"><label for="worker-email">Contact email</label><input id="worker-email" name="contact_email" type="email" maxlength="254" autocomplete="email"></div>
+<div class="field"><label for="worker-phone">Contact phone (optional)</label><input id="worker-phone" name="contact_phone" type="tel" maxlength="30" autocomplete="tel"></div>
+</div>
+<div class="field"><label for="worker-contact-name">Contact name (private)</label><input id="worker-contact-name" name="contact_name" required minlength="2" maxlength="100" autocomplete="name"></div>
+<div class="field"><label for="worker-skills-list">Skills (optional, comma-separated)</label><input id="worker-skills-list" name="skills" maxlength="600" placeholder="Built-up felt, detailing, roof maintenance"></div>
+<div class="checkbox-list">
+<label><input type="checkbox" id="worker-discoverable" name="consent_to_publish" value="true" required> I choose to make this profile discoverable to approved roofing companies.</label>
+<label><input type="checkbox" id="worker-email-ok" name="allow_email_contact" value="true"> Companies using the marketplace may email me about suitable work.</label>
+<label><input type="checkbox" id="worker-phone-ok" name="allow_phone_contact" value="true"> Companies using the marketplace may phone me about suitable work.</label>
+<label><input type="checkbox" id="worker-privacy" name="consent_to_process" value="true" required> I have read the privacy information and agree to the use of my details for this work profile.</label>
+<label><input type="checkbox" id="worker-accuracy" name="consent_to_accuracy" value="true" required> I confirm this profile is accurate.</label>
+</div>
+<div class="form-actions"><button class="btn" type="submit">Preview my trade profile</button><button class="btn secondary" type="reset">Clear form</button></div>
+<p class="status" id="worker-status" role="status" aria-live="polite"></p>
+</form>
+<h3>Example company work requests</h3><p class="intro">Workers can browse example company opportunities and choose to contact the company through the contact methods shown on its approved listing.</p>
+<div class="card-list">
+<article class="listing"><span class="pill">Sample opportunity · demo</span><h4>Two Built-Up Roofers Required</h4><p><b>Area:</b> PO / Hampshire</p><p><b>Start:</b> Immediate · <b>Duration:</b> 1–2 weeks</p><p><b>Skills:</b> Flat roofing refurbishment experience</p><button class="btn secondary small" type="button" data-demo-contact="company">Preview company contact</button></article>
+<article class="listing"><span class="pill">Sample opportunity · demo</span><h4>Roofing Operative / Mate</h4><p><b>Area:</b> GU / Surrey</p><p><b>Start:</b> Within 2 weeks · <b>Duration:</b> Several weeks</p><p><b>Skills:</b> General roofing support and safe site working</p><button class="btn secondary small" type="button" data-demo-contact="company">Preview company contact</button></article>
+</div>
+</section>
+</section>
+
+<section class="security" id="direct-contact" aria-labelledby="contact-title">
+<h3 id="contact-title">Direct contact — with control and consent</h3>
+<p class="small-note" id="contact-preview-status" role="status" aria-live="polite">Contact actions in this preview are demonstrations only.</p>
+<div class="security-grid">
+<p><strong>Customers → contractors</strong><br>Customers can contact a listed business directly using its published business contact details, or ask approved providers to contact them through the chosen channels.</p>
+<p><strong>Contractors → customers</strong><br>Contractors can browse approved job cards and contact customers using the methods the customer has selected. Customer email and phone details are not shown on public job cards; contact follows the customer's recorded choices.</p>
+<p><strong>Companies ↔ tradespeople</strong><br>Companies can discover opted-in trade profiles. Workers choose whether email, phone or both contact routes are permitted.</p>
+</div>
+<p class="small-note">Approval of a listing does not guarantee competence, insurance, availability, right to work or a successful contract. Customers and companies should check suitability, references, insurance and project arrangements directly. Flat Out is a marketplace introduction platform, not the roofing contractor or employer.</p>
+</section>
+
+<section class="info-strip" aria-label="Marketplace safeguards">
+<div class="info"><strong>Private contact information</strong><p>Public cards use general areas and project summaries, not full addresses, phone numbers or private email addresses.</p></div>
+<div class="info"><strong>Optional photos</strong><p>Images are planned for private storage and controlled access. The current selector only demonstrates the preview.</p></div>
+<div class="info"><strong>Traffic insights only</strong><p>Usage counts can help improve the website. The marketplace does not need customer descriptions or contact data for traffic analytics.</p></div>
+</section>
+</main>
+
+<footer class="footer">Flat Out Built-Up Roofing · Roofing Marketplace preview · Customer and worker data must remain private.
+<nav aria-label="Footer navigation"><a href="index.html">Academy home</a><a href="roofing-connect.html">Existing Roofing Connect</a><a href="privacy.html">Privacy notice</a><a href="terms.html">Terms</a></nav>
+</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var tabs=Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
+  function openPanel(name,focusTab){
+    var selected=tabs.find(function(tab){return tab.getAttribute("data-tab")===name;});
+    if(!selected)return;
+    tabs.forEach(function(tab){
+      var active=tab===selected;
+      tab.setAttribute("aria-selected",String(active));
+      tab.tabIndex=active?0:-1;
+      var panel=document.getElementById("panel-"+tab.getAttribute("data-tab"));
+      if(panel)panel.hidden=!active;
+    });
+    if(focusTab)selected.focus();
+    var target=document.getElementById("panel-"+name);
+    if(target){target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}
+  }
+  tabs.forEach(function(tab,index){
+    tab.tabIndex=index===0?0:-1;
+    tab.addEventListener("click",function(){openPanel(tab.getAttribute("data-tab"),false);});
+    tab.addEventListener("keydown",function(event){
+      var next=index;
+      if(event.key==="ArrowRight")next=(index+1)%tabs.length;
+      else if(event.key==="ArrowLeft")next=(index+tabs.length-1)%tabs.length;
+      else if(event.key==="Home")next=0;
+      else if(event.key==="End")next=tabs.length-1;
+      else return;
+      event.preventDefault();
+      openPanel(tabs[next].getAttribute("data-tab"),true);
+    });
+  });
+  document.querySelectorAll("[data-open]").forEach(function(button){
+    button.addEventListener("click",function(){openPanel(button.getAttribute("data-open"));});
+  });
+
+  var urlParams=new URLSearchParams(window.location.search);
+  var roofParam=urlParams.get("roof");
+  var roofSelect=document.getElementById("customer-roof");
+  if(roofSelect&&roofParam){
+    var option=Array.prototype.find.call(roofSelect.options,function(item){return item.value===roofParam;});
+    if(option)roofSelect.value=roofParam;
+  }
+
+  var areaInput=document.getElementById("job-area-filter");
+  var systemInput=document.getElementById("job-system-filter");
+  var jobCards=Array.prototype.slice.call(document.querySelectorAll("#job-listings .listing"));
+  var jobStatus=document.getElementById("job-filter-status");
+  function filterJobs(){
+    var area=(areaInput.value||"").trim().toUpperCase().replace(/\s+/g,"");
+    var system=systemInput.value;
+    var shown=0;
+    jobCards.forEach(function(card){
+      var matchArea=!area||card.getAttribute("data-area").toUpperCase().indexOf(area)===0;
+      var matchSystem=system==="all"||card.getAttribute("data-system")===system;
+      card.hidden=!(matchArea&&matchSystem);
+      if(!card.hidden)shown++;
+    });
+    jobStatus.textContent="Showing "+shown+" example listing"+(shown===1?"":"s")+".";
+  }
+  areaInput.addEventListener("input",filterJobs);
+  systemInput.addEventListener("change",filterJobs);
+  document.getElementById("job-filter-clear").addEventListener("click",function(){
+    areaInput.value="";systemInput.value="all";filterJobs();
+  });
+
+  function showStatus(id,message,isError){
+    var node=document.getElementById(id);
+    node.textContent=message;
+    node.classList.toggle("error",!!isError);
+  }
+  function validArea(value){
+    return /^[A-Z]{1,2}[0-9][A-Z0-9]?$/i.test(String(value||"").trim());
+  }
+  function validPhone(value){
+    var digits=String(value||"").replace(/\D/g,"");
+    return digits.length>=7&&digits.length<=15;
+  }
+  function validEmail(value){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value||"").trim());
+  }
+  function emailOrPhone(emailChecked,phoneChecked,emailValue,phoneValue,statusId){
+    if(!emailChecked&&!phoneChecked){
+      showStatus(statusId,"Choose at least one permitted contact method.",true);return false;
+    }
+    if(emailChecked&&!validEmail(emailValue)){
+      showStatus(statusId,"Enter a valid email address for the email contact option, or untick that option.",true);return false;
+    }
+    if(phoneChecked&&!validPhone(phoneValue)){
+      showStatus(statusId,"Enter a valid phone number for the phone contact option, or untick that option.",true);return false;
+    }
+    return true;
+  }
+  function demoSubmit(formId,statusId,fields,consents,areaField,success){
+    var form=document.getElementById(formId);
+    form.addEventListener("submit",function(event){
+      event.preventDefault();
+      if(!form.reportValidity())return;
+      if(areaField&&!validArea(document.getElementById(areaField).value)){
+        showStatus(statusId,"Enter a UK outward postcode district, for example PO7 or GU34. Do not enter a full address.",true);return;
+      }
+      if(consents&&!emailOrPhone(consents.email.checked,consents.phone.checked,consents.emailValue(),consents.phoneValue(),statusId))return;
+      if(consents&&consents.extra&&consents.extra.some(function(item){return item&&!item.checked;})){
+        showStatus(statusId,"Please confirm the required privacy and accuracy statements.",true);return;
+      }
+      showStatus(statusId,success+" Preview only: no information has been sent, stored or published.",false);
+    });
+    form.addEventListener("reset",function(){window.setTimeout(function(){showStatus(statusId,"",false);},0);});
+  }
+  demoSubmit("customer-form","customer-status",null,{
+    email:document.getElementById("customer-email-ok"),
+    phone:document.getElementById("customer-phone-ok"),
+    emailValue:function(){return document.getElementById("customer-email").value;},
+    phoneValue:function(){return document.getElementById("customer-phone").value;},
+    extra:[document.getElementById("customer-publish-ok"),document.getElementById("customer-privacy-ok"),document.getElementById("customer-accuracy-ok")]
+  },"customer-area","Your sample customer job post is ready.");
+  demoSubmit("company-form","company-status",null,{
+    email:document.getElementById("company-email-ok"),
+    phone:document.getElementById("company-phone-ok"),
+    emailValue:function(){return document.getElementById("company-email").value;},
+    phoneValue:function(){return document.getElementById("company-phone").value;},
+    extra:[document.getElementById("company-authorised"),document.getElementById("company-publish-ok"),document.getElementById("company-privacy-ok")]
+  },"company-area","Your sample company workforce request is ready.");
+  demoSubmit("worker-form","worker-status",null,{
+    email:document.getElementById("worker-email-ok"),
+    phone:document.getElementById("worker-phone-ok"),
+    emailValue:function(){return document.getElementById("worker-email").value;},
+    phoneValue:function(){return document.getElementById("worker-phone").value;},
+    extra:[document.getElementById("worker-discoverable"),document.getElementById("worker-accuracy")]
+  },"worker-area","Your sample trade availability profile is ready.");
+
+  var photoInput=document.getElementById("customer-photos");
+  var photoBox=document.getElementById("customer-photo-preview");
+  var objectUrls=[];
+  function clearPhotoPreview(){
+    objectUrls.forEach(function(url){URL.revokeObjectURL(url);});
+    objectUrls=[];photoBox.replaceChildren();
+  }
+  photoInput.addEventListener("change",function(){
+    clearPhotoPreview();
+    var files=Array.prototype.slice.call(photoInput.files||[]);
+    if(files.length>4){
+      showStatus("customer-status","Choose no more than four photographs.",true);photoInput.value="";return;
+    }
+    var validTypes=["image/jpeg","image/png","image/webp"];
+    for(var i=0;i<files.length;i++){
+      if(validTypes.indexOf(files[i].type)===-1||files[i].size>4*1024*1024){
+        showStatus("customer-status","Each photo must be JPEG, PNG or WebP and no larger than 4 MB.",true);
+        photoInput.value="";clearPhotoPreview();return;
+      }
+    }
+    files.forEach(function(file){
+      var url=URL.createObjectURL(file);objectUrls.push(url);
+      var item=document.createElement("div");item.className="photo-item";
+      var img=document.createElement("img");img.src=url;img.alt="Local preview of selected roofing photograph";
+      var name=document.createElement("span");name.textContent=file.name;
+      item.append(img,name);photoBox.append(item);
+    });
+    if(files.length)showStatus("customer-status",files.length+" image"+(files.length===1?"":"s")+" selected for local preview only. Nothing has been uploaded.",false);
+  });
+  document.getElementById("customer-form").addEventListener("reset",clearPhotoPreview);
+
+  document.querySelectorAll("[data-demo-contact]").forEach(function(button){
+    button.addEventListener("click",function(){
+      var note=document.getElementById("contact-preview-status");
+      if(note)note.textContent="Preview only. In the live marketplace, this contact route will connect through an approved company or opted-in trade profile, using only the contact permissions selected by the people involved. No message has been sent.";
+    });
+  });
+})();
+</script>
+</body>
+</html>
