@@ -3,7 +3,7 @@
 **Branch:** `marketplace-preview`  
 **Repository visibility:** Public. Do not store real customer records, contact details, photographs, worker profiles, secrets or private messages in this repository.  
 **Production website:** Unchanged. This branch has not been merged into `main` or published through GitHub Pages.  
-**Supabase:** Production Free project not modified. A separate Free test project (`flat-out-marketplace-test`, eu-west-2) has the marketplace schema, private photo bucket, `marketplace-intake-preview` Edge Function v3, and the `pg_net`/`pg_cron` extensions enabled. Custom secrets, owner Auth user and retention schedule remain unconfigured; no real customer data has been added.  
+**Supabase:** Production Free project not modified. A separate Free test project (`flat-out-marketplace-test`, eu-west-2) has the marketplace schema, private photo bucket, `marketplace-intake-preview` Edge Function v3, and the `pg_net`/`pg_cron` extensions enabled. The non-secret project URL and publishable key are stored in Vault; the private retention token, Postmark sender credentials, owner Auth user and retention schedule remain unconfigured. No real customer data has been added.  
 **Payments and email:** Stripe and existing membership/course payments are untouched. Postmark remains the only proposed email provider; no credentials were added and no email has been sent.
 
 ## What this preview contains
