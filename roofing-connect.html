@@ -47,7 +47,7 @@
       <label><input type="checkbox" name="consent_to_publish" value="true" required> I agree that a reviewed project summary and postcode area, without my contact details, may be shown to participating roofers.</label>
     </div>
     <label class="leads-trap" aria-hidden="true">Leave this field empty<input name="website_confirm" tabindex="-1" autocomplete="off"></label>
-    <button class="leads-button" type="submit">Preview customer enquiry</button>
+    <button class="leads-button" type="submit" disabled>Preview customer enquiry</button>
     <p class="leads-status" id="customer-status" role="status" aria-live="polite"></p>
   </form>
 </section>
@@ -73,7 +73,7 @@
       <label><input type="checkbox" name="consent_to_publish" value="true" required> I agree that my display name, trade, work area and availability may be shown publicly if approved. My contact details must remain private.</label>
     </div>
     <label class="leads-trap" aria-hidden="true">Leave this field empty<input name="website_confirm" tabindex="-1" autocomplete="off"></label>
-    <button class="leads-button" type="submit">Preview roofer registration</button>
+    <button class="leads-button" type="submit" disabled>Preview roofer registration</button>
     <p class="leads-status" id="roofer-status" role="status" aria-live="polite"></p>
   </form>
 </section>
@@ -83,6 +83,7 @@
   <p>Questions? Email <a href="mailto:flatoutbuiltuproofing@gmail.com">flatoutbuiltuproofing@gmail.com</a>.</p>
 </section>
 </main>
+<noscript><p class="leads-preview">JavaScript is required for this preview. The forms stay disabled when JavaScript is unavailable.</p></noscript>
 <footer class="leads-footer"><a href="built-up-roofing.html#roof-panel-1">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a><span>Flat Out Built-Up Roofing · Training • Skills • Safety • Real Roofing</span></footer>
 </div>
 <script defer src="marketplace-leads.js"></script>
