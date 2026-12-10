@@ -216,8 +216,8 @@
     const cta=document.createElement('a');
     cta.className='fl-leads-cta';
     cta.href='marketplace-preview.html?roof='+keys[i]+'#marketplace-workspace';
-    cta.setAttribute('aria-label','Open the Flat Out Roofing Marketplace preview');
-    cta.innerHTML='OPEN ROOFING MARKETPLACE <span aria-hidden="true">▶</span>';
+    cta.setAttribute('aria-label','Open the Flat Out Roofing Leads section');
+    cta.innerHTML='OPEN LEADS <span aria-hidden="true">▶</span>';
     const note=document.createElement('small');
     note.className='fl-leads-note';
     note.textContent='Customer jobs · contractor work · company labour · trade availability';
