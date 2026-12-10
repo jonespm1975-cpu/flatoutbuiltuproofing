@@ -19,7 +19,7 @@ jobs:
       - name: Send a non-writing forged client-IP probe to the isolated test function
         env:
           SUPABASE_URL: https://fmnmnpolngtchtdtexrl.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: sb_publishable_fMTtbrt3iLjbC-PNj6HxRg_okFhz_0a
+          SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtbm1ucG9sbmd0Y2h0ZHRleHJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NDg0NDgsImV4cCI6MjExMjQyNDQ0OH0.a6kiqGVjQ_hUfwSVgQP4cXHb8uOG6nu41-JxEQ8P2LI
         shell: bash
         run: |
           set -euo pipefail
@@ -27,7 +27,7 @@ jobs:
             --max-time 20 --request POST \
             "${SUPABASE_URL}/functions/v1/marketplace-intake-preview?probe=ingress-20261210b" \
             --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
-            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer ${SUPABASE_PUBLISHABLE_KEY}" \\\n            --header "Content-Type: application/json" \\
             --header "CF-Connecting-IP: 198.51.100.77" \
             --data '{"action":"list","listing_type":"project"}')"
           echo "Isolated marketplace endpoint returned HTTP ${status}."
