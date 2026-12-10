@@ -32,7 +32,9 @@ async function submit(form,event,statusId){
  }
 }
 $("customer-form").addEventListener("submit",event=>submit($("customer-form"),event,"customer-status"));
+$("customer-form").querySelector('button[type="submit"]').disabled=false;
 $("roofer-form").addEventListener("submit",event=>submit($("roofer-form"),event,"roofer-status"));
+$("roofer-form").querySelector('button[type="submit"]').disabled=false;
 const roof=new URLSearchParams(location.search).get("roof");
 const accepted=["built-up","tile-slate","metal-sheet","liquid-applied","other"];
 if(roof&&accepted.includes(roof)){
