@@ -24,6 +24,9 @@ assert.match(client, /querySelector\('button\[type="submit"\]'\)\.disabled=false
 assert.match(client, /headers:\{apikey:PUBLISHABLE_KEY\}/);
 assert.doesNotMatch(client, /Authorization\s*:/);
 assert.match(client, /new FormData\(form\)/);
+const publicProject = client.match(/const FUNCTION_URL="https:\/\/([a-z0-9]+)\.supabase\.co\/functions\/v1\/marketplace-intake-preview"/)?.[1];
+const ownerProject = owner.match(/const SUPABASE_URL="https:\/\/([a-z0-9]+)\.supabase\.co"/)?.[1];
+assert.ok(publicProject && ownerProject && publicProject === ownerProject, "Public Leads form and owner review console target the same Supabase project");
 assert.match(client, /validArea/);
 assert.match(leadsNav, /roofing-connect\.html\?roof=/);
 assert.doesNotMatch(leadsNav, /marketplace-preview\.html/);
