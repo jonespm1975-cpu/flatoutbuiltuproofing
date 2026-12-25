@@ -315,3 +315,58 @@
     a.setAttribute('aria-label','View available £9.99 written lesson and upcoming specialist courses');
   });
 })();
+
+
+/* Discreet legal-information footer link; preserves the approved page artwork. */
+(() => {
+  'use strict';
+  if (!document.querySelector('.page-panel') || document.querySelector('.business-legal-footer')) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .business-legal-footer {
+      width: min(970px, 100%);
+      margin: 14px auto 0;
+      padding: 12px 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px 11px;
+      border-top: 1px solid #8e6c37;
+      background: linear-gradient(90deg, transparent, #090807 18%, #090807 82%, transparent);
+      color: #cdb98e;
+      font: 600 11px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      text-align: center;
+    }
+    .business-legal-footer a {
+      color: #f0cf88;
+      text-decoration: underline;
+      text-decoration-color: #9e7b42;
+      text-underline-offset: 3px;
+    }
+    .business-legal-footer a:focus-visible {
+      outline: 2px solid #fff1c5;
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+  `;
+  document.head.append(style);
+
+  const footer = document.createElement('footer');
+  footer.className = 'business-legal-footer';
+  footer.setAttribute('aria-label', 'Business and legal information');
+  footer.innerHTML = `
+    <a href="terms.html">Business &amp; legal details</a>
+    <span aria-hidden="true">·</span>
+    <a href="privacy.html">Privacy</a>
+    <span aria-hidden="true">·</span>
+    <a href="refunds.html">Cancellations &amp; refunds</a>
+    <span aria-hidden="true">·</span>
+    <a href="cookies.html">Cookies</a>
+  `;
+
+  const anchor = document.querySelector('.notice') || document.querySelector('.controls');
+  if (anchor && anchor.parentNode) anchor.insertAdjacentElement('afterend', footer);
+  else document.body.append(footer);
+})();
